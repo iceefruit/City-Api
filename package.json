@@ -1,16 +1,46 @@
 {
   "name": "city-api",
   "version": "1.0.0",
-  "description": "A high-performance Cartographic City Map Poster API for Vercel. Resolves locations, map styles, vector map posters, and MapLibre/OSM specs.",
+  "description": "City API - Cartographic map poster engine and serverless API powered by OpenFreeMap & MapLibre GL",
+  "main": "api/index.js",
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "check": "node --check api/index.js && node --check test/api.test.js"
-  },
-  "engines": {
-    "node": "22.x"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node --check api/index.js && node --check test/api.test.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@mapbox/vector-tile": "^3.0.0",
-    "pbf": "^5.1.2"
+    "@mapbox/vector-tile": "^1.3.1",
+    "maplibre-gl": "^5.19.0",
+    "pbf": "^4.0.1",
+    "react": "^18.3.1",
+    "react-colorful": "^5.6.1",
+    "react-dom": "^18.3.1",
+    "react-icons": "^5.5.0",
+    "react-markdown": "^10.1.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-breaks": "^4.0.0",
+    "rollup": "^4.59.0"
+  },
+  "devDependencies": {
+    "@fontsource/bebas-neue": "^5.2.7",
+    "@fontsource/lato": "^5.2.7",
+    "@fontsource/merriweather": "^5.2.11",
+    "@fontsource/montserrat": "^5.2.8",
+    "@fontsource/noto-sans-jp": "^5.2.9",
+    "@fontsource/oswald": "^5.2.8",
+    "@fontsource/playfair-display": "^5.2.8",
+    "@fontsource/raleway": "^5.2.8",
+    "@fontsource/source-sans-pro": "^5.2.5",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.4.1",
+    "sharp": "^0.34.5",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.11"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
