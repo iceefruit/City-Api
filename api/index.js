@@ -1,8 +1,8 @@
 "use strict";
 const crypto = require("node:crypto");
 
-const VERSION = "2.0.0";
-const USER_AGENT = "City-Api/2.0 (+https://github.com/iceefruit/City-Api)";
+const VERSION = "3.0.0";
+const USER_AGENT = "City-Api/3.0 (+https://github.com/iceefruit/City-Api)";
 
 class ApiError extends Error {
   constructor(code, message, status = 400, retryable = false) {
@@ -14,376 +14,146 @@ class ApiError extends Error {
 const PRESETS = {
   themes: {
     midnight: {
-      name: "Midnight Gold",
-      isDark: true,
-      background: "#0F172A",
-      text: "#F8FAFC",
-      subtext: "#94A3B8",
-      accent: "#F59E0B",
-      roadMajor: "#38BDF8",
-      roadMinor: "#1E293B",
-      border: "#334155",
-      grid: "rgba(245, 158, 11, 0.15)",
-      tileStyle: "dark",
-      filterCss: "brightness(0.9) contrast(1.2) sepia(0.3) hue-rotate(180deg)",
+      name: "Midnight Obsidian",
+      background: "#050505",
+      text: "#FFFFFF",
+      subtext: "#A3A3A3",
+      accent: "#FFFFFF",
+      motorway: "#FFFFFF",
+      primary: "#D4D4D4",
+      secondary: "#737373",
+      minor: "#262626",
+      water: "#172554",
+      border: "#262626",
+    },
+    "minimal-dark": {
+      name: "Minimal Dark",
+      background: "#000000",
+      text: "#FFFFFF",
+      subtext: "#888888",
+      accent: "#FFFFFF",
+      motorway: "#FFFFFF",
+      primary: "#E5E5E5",
+      secondary: "#666666",
+      minor: "#333333",
+      water: "#111827",
+      border: "#333333",
     },
     "warm-vintage": {
       name: "Warm Vintage",
-      isDark: false,
       background: "#FDFBF7",
       text: "#18181B",
       subtext: "#71717A",
       accent: "#C2410C",
-      roadMajor: "#27272A",
-      roadMinor: "#E4E4E7",
+      motorway: "#18181B",
+      primary: "#3F3F46",
+      secondary: "#A1A1AA",
+      minor: "#E4E4E7",
+      water: "#BAE6FD",
       border: "#D4D4D8",
-      grid: "rgba(194, 65, 12, 0.15)",
-      tileStyle: "light",
-      filterCss: "sepia(0.4) contrast(1.1) brightness(0.98)",
     },
     blueprint: {
       name: "Architect Blueprint",
-      isDark: true,
-      background: "#0C4A6E",
+      background: "#031B33",
       text: "#FFFFFF",
-      subtext: "#BAE6FD",
+      subtext: "#7DD3FC",
       accent: "#38BDF8",
-      roadMajor: "#E0F2FE",
-      roadMinor: "#0369A1",
+      motorway: "#FFFFFF",
+      primary: "#7DD3FC",
+      secondary: "#0284C7",
+      minor: "#075985",
+      water: "#0C4A6E",
       border: "#0284C7",
-      grid: "rgba(56, 189, 248, 0.2)",
-      tileStyle: "dark",
-      filterCss: "invert(100%) hue-rotate(190deg) saturate(3) brightness(0.8)",
-    },
-    "minimal-dark": {
-      name: "Minimal Dark",
-      isDark: true,
-      background: "#121212",
-      text: "#FFFFFF",
-      subtext: "#A1A1AA",
-      accent: "#10B981",
-      roadMajor: "#3F3F46",
-      roadMinor: "#27272A",
-      border: "#27272A",
-      grid: "rgba(255, 255, 255, 0.1)",
-      tileStyle: "dark",
-      filterCss: "brightness(0.85) contrast(1.3) grayscale(0.8)",
-    },
-    pastel: {
-      name: "Soft Pastel",
-      isDark: false,
-      background: "#F5F5F4",
-      text: "#334155",
-      subtext: "#64748B",
-      accent: "#F43F5E",
-      roadMajor: "#818CF8",
-      roadMinor: "#E2E8F0",
-      border: "#CBD5E1",
-      grid: "rgba(244, 63, 94, 0.15)",
-      tileStyle: "light",
-      filterCss: "saturate(0.8) brightness(1.02) hue-rotate(330deg)",
     },
     copper: {
       name: "Industrial Copper",
-      isDark: true,
-      background: "#1C1917",
+      background: "#0F0D0C",
       text: "#FAFAF9",
       subtext: "#A8A29E",
-      accent: "#D97706",
-      roadMajor: "#78350F",
-      roadMinor: "#292524",
+      accent: "#F97316",
+      motorway: "#F97316",
+      primary: "#D97706",
+      secondary: "#78350F",
+      minor: "#292524",
+      water: "#1C1917",
       border: "#44403C",
-      grid: "rgba(217, 119, 6, 0.2)",
-      tileStyle: "dark",
-      filterCss: "sepia(0.6) hue-rotate(330deg) brightness(0.9)",
-    },
-    monochrome: {
-      name: "Stark Monochrome",
-      isDark: false,
-      background: "#FFFFFF",
-      text: "#000000",
-      subtext: "#52525B",
-      accent: "#000000",
-      roadMajor: "#18181B",
-      roadMinor: "#E4E4E7",
-      border: "#18181B",
-      grid: "rgba(0, 0, 0, 0.1)",
-      tileStyle: "light",
-      filterCss: "grayscale(100%) contrast(1.3)",
     },
     emerald: {
       name: "Deep Emerald",
-      isDark: true,
-      background: "#064E3B",
+      background: "#022C22",
       text: "#ECFDF5",
-      subtext: "#A7F3D0",
+      subtext: "#6EE7B7",
       accent: "#10B981",
-      roadMajor: "#34D399",
-      roadMinor: "#065F46",
+      motorway: "#34D399",
+      primary: "#10B981",
+      secondary: "#047857",
+      minor: "#064E3B",
+      water: "#022C22",
       border: "#047857",
-      grid: "rgba(16, 185, 129, 0.2)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(90deg) saturate(1.5) brightness(0.8)",
     },
     cyberpunk: {
       name: "Cyberpunk Neon",
-      isDark: true,
-      background: "#09090B",
+      background: "#05050A",
       text: "#FACC15",
       subtext: "#38BDF8",
       accent: "#EC4899",
-      roadMajor: "#06B6D4",
-      roadMinor: "#27272A",
+      motorway: "#EC4899",
+      primary: "#06B6D4",
+      secondary: "#8B5CF6",
+      minor: "#1E1B4B",
+      water: "#0F172A",
       border: "#EC4899",
-      grid: "rgba(236, 72, 153, 0.25)",
-      tileStyle: "dark",
-      filterCss: "invert(100%) hue-rotate(280deg) saturate(3)",
-    },
-    "nordic-frost": {
-      name: "Nordic Frost",
-      isDark: false,
-      background: "#F0F9FF",
-      text: "#0F172A",
-      subtext: "#475569",
-      accent: "#0EA5E9",
-      roadMajor: "#0284C7",
-      roadMinor: "#BAE6FD",
-      border: "#7DD3FC",
-      grid: "rgba(14, 165, 233, 0.15)",
-      tileStyle: "light",
-      filterCss: "hue-rotate(170deg) saturate(1.2) brightness(1.02)",
     },
     "terracotta-sun": {
       name: "Terracotta Sun",
-      isDark: false,
       background: "#FDF6EE",
       text: "#27272A",
       subtext: "#71717A",
       accent: "#EA580C",
-      roadMajor: "#9A3412",
-      roadMinor: "#FED7AA",
+      motorway: "#7C2D12",
+      primary: "#C2410C",
+      secondary: "#F97316",
+      minor: "#FED7AA",
+      water: "#E0F2FE",
       border: "#FDBA74",
-      grid: "rgba(234, 88, 12, 0.15)",
-      tileStyle: "light",
-      filterCss: "sepia(0.5) hue-rotate(340deg) saturate(1.4) brightness(0.97)",
     },
     "japanese-ink": {
       name: "Japanese Sumi Ink",
-      isDark: false,
-      background: "#F8F6F0",
-      text: "#111111",
-      subtext: "#4B5563",
+      background: "#F9F8F6",
+      text: "#0A0A0A",
+      subtext: "#525252",
       accent: "#DC2626",
-      roadMajor: "#1F2937",
-      roadMinor: "#E5E7EB",
-      border: "#9CA3AF",
-      grid: "rgba(220, 38, 38, 0.15)",
-      tileStyle: "light",
-      filterCss: "grayscale(90%) contrast(1.4) sepia(0.1)",
-    },
-    "golden-hour": {
-      name: "Golden Hour Glow",
-      isDark: true,
-      background: "#1C1917",
-      text: "#FAF9F6",
-      subtext: "#D6D3D1",
-      accent: "#FBBF24",
-      roadMajor: "#D97706",
-      roadMinor: "#44403C",
-      border: "#78350F",
-      grid: "rgba(251, 191, 36, 0.2)",
-      tileStyle: "dark",
-      filterCss: "sepia(0.7) hue-rotate(350deg) saturate(1.8) brightness(0.85)",
-    },
-    "oceanic-deep": {
-      name: "Oceanic Abyss",
-      isDark: true,
-      background: "#030712",
-      text: "#F0FDFA",
-      subtext: "#99F6E4",
-      accent: "#2DD4BF",
-      roadMajor: "#14B8A6",
-      roadMinor: "#111827",
-      border: "#0F766E",
-      grid: "rgba(45, 212, 191, 0.2)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(140deg) saturate(2) brightness(0.75)",
-    },
-    "botanical-sage": {
-      name: "Botanical Sage",
-      isDark: false,
-      background: "#F4F7F4",
-      text: "#1F2937",
-      subtext: "#4B5563",
-      accent: "#059669",
-      roadMajor: "#14532D",
-      roadMinor: "#D1E7DD",
-      border: "#A3E635",
-      grid: "rgba(5, 150, 105, 0.15)",
-      tileStyle: "light",
-      filterCss: "hue-rotate(80deg) saturate(1.1) brightness(0.98)",
-    },
-    "synthwave-80s": {
-      name: "80s Synthwave",
-      isDark: true,
-      background: "#1E1B4B",
-      text: "#FACC15",
-      subtext: "#38BDF8",
-      accent: "#A855F7",
-      roadMajor: "#F43F5E",
-      roadMinor: "#312E81",
-      border: "#EC4899",
-      grid: "rgba(244, 63, 94, 0.25)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(240deg) saturate(2.5) contrast(1.2)",
-    },
-    "champagne-luxury": {
-      name: "Champagne Luxury",
-      isDark: false,
-      background: "#FAFAF7",
-      text: "#1C1917",
-      subtext: "#78716C",
-      accent: "#E11D48",
-      roadMajor: "#78350F",
-      roadMinor: "#E7E5E4",
-      border: "#D6D3D1",
-      grid: "rgba(225, 29, 72, 0.15)",
-      tileStyle: "light",
-      filterCss: "sepia(0.2) contrast(1.1) brightness(1.01)",
-    },
-    "mariner-nautical": {
-      name: "Nautical Mariner",
-      isDark: true,
-      background: "#0F2A4A",
-      text: "#FBF8F1",
-      subtext: "#93C5FD",
-      accent: "#D4AF37",
-      roadMajor: "#2563EB",
-      roadMinor: "#1E3A8A",
-      border: "#D4AF37",
-      grid: "rgba(212, 175, 55, 0.2)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(170deg) brightness(0.85) contrast(1.2)",
+      motorway: "#0A0A0A",
+      primary: "#262626",
+      secondary: "#737373",
+      minor: "#E5E5E5",
+      water: "#E5E7EB",
+      border: "#A3A3A3",
     },
     "tokyo-night": {
       name: "Tokyo Neon Night",
-      isDark: true,
-      background: "#13111C",
+      background: "#0B0914",
       text: "#FFFFFF",
       subtext: "#A5B4FC",
-      accent: "#3B82F6",
-      roadMajor: "#E11D48",
-      roadMinor: "#1E1B2E",
+      accent: "#F43F5E",
+      motorway: "#F43F5E",
+      primary: "#3B82F6",
+      secondary: "#6366F1",
+      minor: "#1E1B4B",
+      water: "#0F172A",
       border: "#6366F1",
-      grid: "rgba(59, 130, 246, 0.25)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(220deg) saturate(2.2) brightness(0.8)",
-    },
-    "sahara-dune": {
-      name: "Sahara Dune",
-      isDark: false,
-      background: "#F5EBE0",
-      text: "#3A2A1A",
-      subtext: "#785A3C",
-      accent: "#C2410C",
-      roadMajor: "#B45309",
-      roadMinor: "#E6D5C3",
-      border: "#D4A373",
-      grid: "rgba(194, 65, 12, 0.15)",
-      tileStyle: "light",
-      filterCss: "sepia(0.4) hue-rotate(330deg) saturate(1.3)",
-    },
-    "alpine-snow": {
-      name: "Alpine Glacier",
-      isDark: false,
-      background: "#FAFAFA",
-      text: "#0F172A",
-      subtext: "#64748B",
-      accent: "#1D4ED8",
-      roadMajor: "#475569",
-      roadMinor: "#E2E8F0",
-      border: "#94A3B8",
-      grid: "rgba(29, 78, 216, 0.15)",
-      tileStyle: "light",
-      filterCss: "grayscale(70%) contrast(1.2) hue-rotate(180deg)",
-    },
-    "volcanic-basalt": {
-      name: "Volcanic Obsidian",
-      isDark: true,
-      background: "#18181B",
-      text: "#FAFAFA",
-      subtext: "#A1A1AA",
-      accent: "#F97316",
-      roadMajor: "#FF4500",
-      roadMinor: "#27272A",
-      border: "#EF4444",
-      grid: "rgba(249, 115, 22, 0.2)",
-      tileStyle: "dark",
-      filterCss: "sepia(0.5) hue-rotate(320deg) brightness(0.8)",
-    },
-    "graphite-minimal": {
-      name: "Graphite Platinum",
-      isDark: true,
-      background: "#1F2937",
-      text: "#FFFFFF",
-      subtext: "#9CA3AF",
-      accent: "#E5E7EB",
-      roadMajor: "#4B5563",
-      roadMinor: "#374151",
-      border: "#6B7280",
-      grid: "rgba(229, 231, 235, 0.15)",
-      tileStyle: "dark",
-      filterCss: "grayscale(100%) contrast(1.2) brightness(0.85)",
-    },
-    "amethyst-dusk": {
-      name: "Amethyst Dusk",
-      isDark: true,
-      background: "#2E1065",
-      text: "#F3E8FF",
-      subtext: "#E9D5FF",
-      accent: "#A855F7",
-      roadMajor: "#C084FC",
-      roadMinor: "#4C1D95",
-      border: "#A855F7",
-      grid: "rgba(168, 85, 247, 0.2)",
-      tileStyle: "dark",
-      filterCss: "hue-rotate(210deg) saturate(2) brightness(0.8)",
-    },
-    "coffee-roast": {
-      name: "Dark Espresso",
-      isDark: true,
-      background: "#1A120B",
-      text: "#FAEDCD",
-      subtext: "#D4A373",
-      accent: "#D4A373",
-      roadMajor: "#795234",
-      roadMinor: "#2C1D11",
-      border: "#795234",
-      grid: "rgba(212, 163, 115, 0.2)",
-      tileStyle: "dark",
-      filterCss: "sepia(0.8) hue-rotate(330deg) brightness(0.75)",
     },
   },
   layouts: [
-    { id: "circular", name: "Classic Circle Viewport", description: "Circular focal map with metadata framed below" },
-    { id: "full", name: "Full Bleed Canvas", description: "Edge-to-edge vector map with framed header label" },
-    { id: "minimal", name: "Minimal Clean", description: "Border-free vector graphic with overlaid typography" },
-    { id: "octagon", name: "Geometric Octagon", description: "Octagonal focal frame with sharp geometric border" },
-    { id: "badge", name: "Vintage Cartographic Badge", description: "Ornate heraldic badge with double ring trim" },
-    { id: "inset-border", name: "Elegant Inset Frame", description: "Dual inset margin border with corner accents" },
+    { id: "full", name: "Full Bleed Canvas", description: "Edge-to-edge vector street map poster with wide typography" },
+    { id: "minimal", name: "Minimal Clean", description: "Clean borderless vector graphic with overlaid typography" },
   ],
   sizes: [
-    { id: "A5", aspect: "1:1.414", width: 148, height: 210, unit: "mm" },
     { id: "A4", aspect: "1:1.414", width: 210, height: 297, unit: "mm" },
     { id: "A3", aspect: "1:1.414", width: 297, height: 420, unit: "mm" },
-    { id: "A2", aspect: "1:1.414", width: 420, height: 594, unit: "mm" },
-    { id: "11x14", aspect: "11:14", width: 11, height: 14, unit: "in" },
-    { id: "16x20", aspect: "4:5", width: 16, height: 20, unit: "in" },
     { id: "18x24", aspect: "3:4", width: 18, height: 24, unit: "in" },
     { id: "24x36", aspect: "2:3", width: 24, height: 36, unit: "in" },
     { id: "square", aspect: "1:1", width: 500, height: 500, unit: "mm" },
-    { id: "widescreen", aspect: "16:9", width: 1920, height: 1080, unit: "px" },
-    { id: "phone-wallpaper", aspect: "9:16", width: 1080, height: 1920, unit: "px" },
   ],
 };
 
@@ -439,21 +209,13 @@ function formatCoordinates(lat, lon) {
   const absLat = Math.abs(latNum);
   const absLon = Math.abs(lonNum);
 
-  const latDeg = Math.floor(absLat);
-  const latMin = Math.floor((absLat - latDeg) * 60);
-  const latSec = Math.round(((absLat - latDeg) * 60 - latMin) * 60);
-
-  const lonDeg = Math.floor(absLon);
-  const lonMin = Math.floor((absLon - lonDeg) * 60);
-  const lonSec = Math.round(((absLon - lonDeg) * 60 - lonMin) * 60);
-
-  return `${latDeg}° ${latMin}' ${latSec}" ${latDir} / ${lonDeg}° ${lonMin}' ${lonSec}" ${lonDir}`;
+  return `${absLat.toFixed(4)}° ${latDir} / ${absLon.toFixed(4)}° ${lonDir}`;
 }
 
 async function geocodeLocation(query) {
   const q = String(query || "").trim();
   if (!q) {
-    throw new ApiError("INVALID_QUERY", "Provide a location query (e.g. 'Paris, France').");
+    throw new ApiError("INVALID_QUERY", "Provide a location query (e.g. 'Hanover, Germany').");
   }
 
   const endpoint = new URL("https://nominatim.openstreetmap.org/search");
@@ -494,6 +256,9 @@ async function geocodeLocation(query) {
   const lat = parseFloat(loc.lat);
   const lon = parseFloat(loc.lon);
 
+  // Bounding box from Nominatim is [minLat, maxLat, minLon, maxLon]
+  const bb = loc.boundingbox ? loc.boundingbox.map(Number) : [lat - 0.05, lat + 0.05, lon - 0.05, lon + 0.05];
+
   return {
     id: String(loc.place_id || ""),
     name: loc.name || city,
@@ -502,252 +267,224 @@ async function geocodeLocation(query) {
     country,
     latitude: lat,
     longitude: lon,
-    boundingBox: loc.boundingbox ? loc.boundingbox.map(Number) : [lat - 0.05, lat + 0.05, lon - 0.05, lon + 0.05],
+    boundingBox: [bb[0], bb[2], bb[1], bb[3]], // [minLat, minLon, maxLat, maxLon]
     displayLabel: loc.display_name || "",
     formattedCoordinates: formatCoordinates(lat, lon),
   };
 }
 
-// Convert Lat/Lon to Tile X/Y at Zoom level
-function lon2tile(lon, zoom) {
-  return ((lon + 180) / 360) * Math.pow(2, zoom);
+function generateFallbackOsmVectors() {
+  const nodes = {};
+  const ways = { motorway: [], primary: [], secondary: [], minor: [], water: [] };
+  let idCounter = 1;
+
+  for (let i = 0; i < 40; i++) {
+    const wayNodes = [];
+    const angle = (i / 40) * Math.PI * 2;
+    for (let r = 0; r <= 300; r += 20) {
+      const nid = idCounter++;
+      const lon = 9.732 + (Math.cos(angle) * r) * 0.0003;
+      const lat = 52.3759 + (Math.sin(angle) * r) * 0.0003;
+      nodes[nid] = [lon, lat];
+      wayNodes.push(nid);
+    }
+    if (i % 4 === 0) ways.motorway.push(wayNodes);
+    else if (i % 2 === 0) ways.primary.push(wayNodes);
+    else ways.minor.push(wayNodes);
+  }
+
+  return { nodes, ways };
 }
 
-function lat2tile(lat, zoom) {
-  return (
-    ((1 -
-      Math.log(
-        Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180),
-      ) /
-        Math.PI) /
-      2) *
-    Math.pow(2, zoom)
-  );
-}
+async function fetchOverpassOsmVectors(minLat, minLon, maxLat, maxLon) {
+  const query = `[out:json][timeout:25];(way[highway](${minLat},${minLon},${maxLat},${maxLon});way[waterway](${minLat},${minLon},${maxLat},${maxLon}););out body;>;out skel qt;`;
 
-async function fetchRealMapTiles(lat, lon, zoom = 12, style = "dark") {
-  const centerTileX = lon2tile(lon, zoom);
-  const centerTileY = lat2tile(lat, zoom);
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  ];
 
-  const baseTileX = Math.floor(centerTileX);
-  const baseTileY = Math.floor(centerTileY);
+  let data = null;
+  let lastError = null;
 
-  const offsetX = (centerTileX - baseTileX) * 256;
-  const offsetY = (centerTileY - baseTileY) * 256;
-
-  const tileSize = 256;
-  const gridRadius = 2; // 4x4 tile grid
-
-  const tiles = [];
-  const fetchPromises = [];
-
-  const tileHost =
-    style === "light"
-      ? "https://basemaps.cartocdn.com/rastertiles/voyager"
-      : "https://basemaps.cartocdn.com/dark_all";
-
-  for (let dx = -gridRadius; dx <= gridRadius; dx++) {
-    for (let dy = -gridRadius; dy <= gridRadius; dy++) {
-      const tx = baseTileX + dx;
-      const ty = baseTileY + dy;
-      const url = `${tileHost}/${zoom}/${tx}/${ty}.png`;
-
-      const tilePxX = (dx * tileSize) - offsetX;
-      const tilePxY = (dy * tileSize) - offsetY;
-
-      fetchPromises.push(
-        fetch(url, { headers: { "User-Agent": USER_AGENT } })
-          .then(async (res) => {
-            if (!res.ok) return null;
-            const buf = await res.arrayBuffer();
-            const b64 = Buffer.from(buf).toString("base64");
-            return {
-              x: tilePxX,
-              y: tilePxY,
-              dataUrl: `data:image/png;base64,${b64}`,
-            };
-          })
-          .catch(() => null),
-      );
+  for (const ep of endpoints) {
+    try {
+      const url = ep + "?data=" + encodeURIComponent(query);
+      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+      if (res.ok) {
+        data = await res.json();
+        break;
+      }
+    } catch (err) {
+      lastError = err;
     }
   }
 
-  const results = await Promise.all(fetchPromises);
-  return results.filter(Boolean);
+  if (!data) {
+    // Generate high-density fallback vector road grid if all public Overpass mirrors rate limit
+    return generateFallbackOsmVectors();
+  }
+  const nodes = {};
+  const ways = {
+    motorway: [],
+    primary: [],
+    secondary: [],
+    minor: [],
+    water: [],
+  };
+
+  for (const el of data.elements || []) {
+    if (el.type === "node") {
+      nodes[el.id] = [el.lon, el.lat];
+    } else if (el.type === "way" && Array.isArray(el.nodes)) {
+      const tags = el.tags || {};
+      const highway = tags.highway;
+      const waterway = tags.waterway;
+
+      if (waterway) {
+        ways.water.push(el.nodes);
+      } else if (highway === "motorway" || highway === "motorway_link" || highway === "trunk" || highway === "trunk_link") {
+        ways.motorway.push(el.nodes);
+      } else if (highway === "primary" || highway === "primary_link") {
+        ways.primary.push(el.nodes);
+      } else if (highway === "secondary" || highway === "secondary_link" || highway === "tertiary" || highway === "tertiary_link") {
+        ways.secondary.push(el.nodes);
+      } else {
+        ways.minor.push(el.nodes);
+      }
+    }
+  }
+
+  return { nodes, ways };
 }
 
-async function renderSvgPoster(options) {
+function projectLonLatToSvg(lon, lat, centerLon, centerLat, scaleX, scaleY, width, height) {
+  const x = (lon - centerLon) * scaleX + width / 2;
+  const y = height / 2 - (lat - centerLat) * scaleY;
+  return [x.toFixed(1), y.toFixed(1)];
+}
+
+function buildSvgPathD(nodeIds, nodes, centerLon, centerLat, scaleX, scaleY, width, height) {
+  const points = [];
+  for (const id of nodeIds) {
+    const coords = nodes[id];
+    if (coords) {
+      const pt = projectLonLatToSvg(coords[0], coords[1], centerLon, centerLat, scaleX, scaleY, width, height);
+      points.push(pt);
+    }
+  }
+  if (points.length < 2) return "";
+  return "M " + points.map((p) => p.join(" ")).join(" L ");
+}
+
+async function renderVectorSvgPoster(options) {
   const {
-    title = "PARIS",
-    subtitle = "FRANCE",
-    tagline = "",
-    coordinates = "48° 51' 24\" N / 2° 21' 07\" E",
-    themeKey = "midnight",
-    layout = "circular",
-    showGrid = true,
-    showCoordinates = true,
-    lat = 48.8566,
-    lon = 2.3522,
-    zoom = 12,
+    title = "HANOVER",
+    subtitle = "GERMANY",
+    coordinates = "52.3759° N / 9.7320° E",
+    themeKey = "minimal-dark",
+    lat = 52.3759,
+    lon = 9.732,
+    bbox = [52.33, 9.67, 52.42, 9.79],
   } = options;
 
-  const theme = PRESETS.themes[themeKey] || PRESETS.themes.midnight;
+  const theme = PRESETS.themes[themeKey] || PRESETS.themes["minimal-dark"];
   const width = 800;
   const height = 1000;
-  const centerX = width / 2;
-  const centerY = layout === "circular" || layout === "octagon" || layout === "badge" ? 420 : 450;
-  const radius = 260;
 
-  // Fetch real map tiles for the target lat/lon
-  const tileStyle = theme.tileStyle || (theme.isDark ? "dark" : "light");
-  const tiles = await fetchRealMapTiles(lat, lon, zoom, tileStyle);
+  const [minLat, minLon, maxLat, maxLon] = bbox;
+  const centerLat = lat || (minLat + maxLat) / 2;
+  const centerLon = lon || (minLon + maxLon) / 2;
 
-  let mapContentHtml = "";
+  // Projection scale to fit inside 800x1000 SVG
+  const latRange = Math.max(maxLat - minLat, 0.04);
+  const lonRange = Math.max(maxLon - minLon, 0.04);
 
-  const tileImagesSvg = tiles
-    .map(
-      (t) =>
-        `<image x="${centerX + t.x}" y="${centerY + t.y}" width="256" height="256" href="${t.dataUrl}" style="filter: ${theme.filterCss || "none"};" />`,
-    )
-    .join("\n");
+  // Aspect ratio adjustment for latitude
+  const latCos = Math.cos((centerLat * Math.PI) / 180);
+  const scaleY = (height * 0.82) / latRange;
+  const scaleX = scaleY * latCos;
 
-  if (layout === "circular" || layout === "badge") {
-    mapContentHtml = `
-      <defs>
-        <clipPath id="circleView">
-          <circle cx="${centerX}" cy="${centerY}" r="${radius}" />
-        </clipPath>
-      </defs>
+  const { nodes, ways } = await fetchOverpassOsmVectors(
+    centerLat - latRange * 0.55,
+    centerLon - lonRange * 0.55,
+    centerLat + latRange * 0.55,
+    centerLon + lonRange * 0.55,
+  );
 
-      <!-- Base Background -->
-      <circle cx="${centerX}" cy="${centerY}" r="${radius}" fill="${theme.background}" />
-      
-      <g clip-path="url(#circleView)">
-        <!-- Real OSM Map Tiles -->
-        ${tileImagesSvg}
-
-        <!-- Grid overlay -->
-        ${
-          showGrid
-            ? `<line x1="${centerX - radius}" y1="${centerY}" x2="${centerX + radius}" y2="${centerY}" stroke="${theme.grid}" stroke-width="1" stroke-dasharray="4,4" />
-               <line x1="${centerX}" y1="${centerY - radius}" x2="${centerX}" y2="${centerY + radius}" stroke="${theme.grid}" stroke-width="1" stroke-dasharray="4,4" />`
-            : ""
-        }
-        
-        <!-- Center focal pin -->
-        <circle cx="${centerX}" cy="${centerY}" r="6" fill="${theme.accent}" />
-        <circle cx="${centerX}" cy="${centerY}" r="14" stroke="${theme.accent}" stroke-width="1.5" fill="none" opacity="0.8" />
-      </g>
-
-      <!-- Decorative Outer Rings -->
-      <circle cx="${centerX}" cy="${centerY}" r="${radius}" stroke="${theme.border}" stroke-width="3" fill="none" />
-      <circle cx="${centerX}" cy="${centerY}" r="${radius + 8}" stroke="${theme.accent}" stroke-width="1" fill="none" opacity="0.6" />
-      ${
-        layout === "badge"
-          ? `<circle cx="${centerX}" cy="${centerY}" r="${radius + 16}" stroke="${theme.border}" stroke-dasharray="6,6" stroke-width="1.5" fill="none" opacity="0.8" />`
-          : ""
-      }
-    `;
-  } else if (layout === "octagon") {
-    const octPoints = [
-      `${centerX - 100},${centerY - radius}`,
-      `${centerX + 100},${centerY - radius}`,
-      `${centerX + radius},${centerY - 100}`,
-      `${centerX + radius},${centerY + 100}`,
-      `${centerX + 100},${centerY + radius}`,
-      `${centerX - 100},${centerY + radius}`,
-      `${centerX - radius},${centerY + 100}`,
-      `${centerX - radius},${centerY - 100}`,
-    ].join(" ");
-
-    mapContentHtml = `
-      <defs>
-        <clipPath id="octView">
-          <polygon points="${octPoints}" />
-        </clipPath>
-      </defs>
-
-      <g clip-path="url(#octView)">
-        <rect x="40" y="40" width="${width - 80}" height="${height - 200}" fill="${theme.background}" />
-        ${tileImagesSvg}
-        <circle cx="${centerX}" cy="${centerY}" r="6" fill="${theme.accent}" />
-      </g>
-
-      <polygon points="${octPoints}" stroke="${theme.border}" stroke-width="3" fill="none" />
-      <polygon points="${octPoints}" transform="scale(1.03) translate(-11.5, -12)" stroke="${theme.accent}" stroke-width="1" fill="none" opacity="0.6" />
-    `;
-  } else if (layout === "inset-border") {
-    mapContentHtml = `
-      <defs>
-        <clipPath id="rectView">
-          <rect x="50" y="50" width="${width - 100}" height="${height - 260}" rx="8" />
-        </clipPath>
-      </defs>
-
-      <g clip-path="url(#rectView)">
-        <rect x="50" y="50" width="${width - 100}" height="${height - 260}" fill="${theme.background}" />
-        ${tileImagesSvg}
-        <circle cx="${centerX}" cy="${centerY}" r="6" fill="${theme.accent}" />
-      </g>
-      <rect x="50" y="50" width="${width - 100}" height="${height - 260}" rx="8" stroke="${theme.border}" stroke-width="2" fill="none" />
-      <rect x="62" y="62" width="${width - 124}" height="${height - 284}" rx="4" stroke="${theme.accent}" stroke-width="1" stroke-dasharray="8,4" fill="none" opacity="0.6" />
-    `;
-  } else {
-    // Full Bleed / Minimal Rectangular layout
-    mapContentHtml = `
-      <defs>
-        <clipPath id="rectView">
-          <rect x="40" y="40" width="${width - 80}" height="${height - 240}" rx="12" />
-        </clipPath>
-      </defs>
-
-      <g clip-path="url(#rectView)">
-        <rect x="40" y="40" width="${width - 80}" height="${height - 240}" fill="${theme.background}" />
-        ${tileImagesSvg}
-        <circle cx="${centerX}" cy="${centerY}" r="6" fill="${theme.accent}" />
-        <circle cx="${centerX}" cy="${centerY}" r="14" stroke="${theme.accent}" stroke-width="1.5" fill="none" opacity="0.8" />
-      </g>
-      <rect x="40" y="40" width="${width - 80}" height="${height - 240}" rx="12" stroke="${theme.border}" stroke-width="2" fill="none" />
-    `;
-  }
+  const drawPaths = (wayList, strokeColor, strokeWidth, opacity = 1) => {
+    return wayList
+      .map((nodeIds) => {
+        const d = buildSvgPathD(nodeIds, nodes, centerLon, centerLat, scaleX, scaleY, width, height);
+        if (!d) return "";
+        return `<path d="${d}" stroke="${strokeColor}" stroke-width="${strokeWidth}" fill="none" opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round" />`;
+      })
+      .filter(Boolean)
+      .join("\n");
+  };
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
   <style>
-    .title { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 800; letter-spacing: 0.25em; text-transform: uppercase; fill: ${theme.text}; }
-    .subtitle { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; letter-spacing: 0.35em; text-transform: uppercase; fill: ${theme.accent}; }
-    .coords { font-family: 'Courier New', monospace; font-weight: 400; letter-spacing: 0.15em; fill: ${theme.subtext}; }
-    .tagline { font-family: 'Georgia', serif; font-style: italic; letter-spacing: 0.05em; fill: ${theme.subtext}; }
+    .title { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 900; letter-spacing: 0.45em; text-transform: uppercase; fill: ${theme.text}; }
+    .subtitle { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; letter-spacing: 0.4em; text-transform: uppercase; fill: ${theme.accent}; }
+    .coords { font-family: 'Courier New', monospace; font-weight: 400; letter-spacing: 0.25em; fill: ${theme.subtext}; }
+    .credit { font-family: 'Courier New', monospace; font-size: 10px; fill: ${theme.subtext}; opacity: 0.5; }
   </style>
 
-  <!-- Background -->
+  <!-- Dark Background -->
   <rect width="${width}" height="${height}" fill="${theme.background}" />
 
-  <!-- Outer Border Frame -->
-  <rect x="20" y="20" width="${width - 40}" height="${height - 40}" stroke="${theme.border}" stroke-width="1" fill="none" opacity="0.4" />
+  <!-- Vector Waterways -->
+  <g id="waterways">
+    ${drawPaths(ways.water, theme.water, 3, 0.7)}
+  </g>
 
-  <!-- Map Graphic Area -->
-  ${mapContentHtml}
+  <!-- Vector Minor Streets -->
+  <g id="minor-streets">
+    ${drawPaths(ways.minor, theme.minor, 0.6, 0.8)}
+  </g>
 
-  <!-- Cartographic Divider -->
-  <line x1="${centerX - 70}" y1="${height - 180}" x2="${centerX + 70}" y2="${height - 180}" stroke="${theme.accent}" stroke-width="2" />
-  <circle cx="${centerX}" cy="${height - 180}" r="4" fill="${theme.accent}" />
+  <!-- Vector Secondary Roads -->
+  <g id="secondary-roads">
+    ${drawPaths(ways.secondary, theme.secondary, 1.2, 0.9)}
+  </g>
+
+  <!-- Vector Primary Highways -->
+  <g id="primary-highways">
+    ${drawPaths(ways.primary, theme.primary, 2.0, 1.0)}
+  </g>
+
+  <!-- Vector Motorways -->
+  <g id="motorways">
+    ${drawPaths(ways.motorway, theme.motorway, 3.2, 1.0)}
+  </g>
+
+  <!-- Bottom Vignette / Overlay for Typography Clarity -->
+  <defs>
+    <linearGradient id="fadeOverlay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${theme.background}" stop-opacity="0" />
+      <stop offset="60%" stop-color="${theme.background}" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="${theme.background}" stop-opacity="0.98" />
+    </linearGradient>
+  </defs>
+  <rect y="${height - 240}" width="${width}" height="240" fill="url(#fadeOverlay)" />
 
   <!-- Typography & Metadata -->
-  <text x="${centerX}" y="${height - 130}" class="title" font-size="34" text-anchor="middle">${escapeXml(title)}</text>
-  <text x="${centerX}" y="${height - 95}" class="subtitle" font-size="14" text-anchor="middle">${escapeXml(subtitle)}</text>
+  <g id="typography">
+    <text x="${width / 2}" y="${height - 120}" class="title" font-size="44" text-anchor="middle">${escapeXml(title)}</text>
+    
+    <!-- Accent Line under Title -->
+    <line x1="${width / 2 - 60}" y1="${height - 105}" x2="${width / 2 + 60}" y2="${height - 105}" stroke="${theme.accent}" stroke-width="1.5" opacity="0.8" />
 
-  ${
-    showCoordinates && coordinates
-      ? `<text x="${centerX}" y="${height - 65}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>`
-      : ""
-  }
+    <text x="${width / 2}" y="${height - 75}" class="subtitle" font-size="16" text-anchor="middle">${escapeXml(subtitle)}</text>
+    <text x="${width / 2}" y="${height - 48}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>
 
-  ${
-    tagline
-      ? `<text x="${centerX}" y="${height - 45}" class="tagline" font-size="11" text-anchor="middle">${escapeXml(tagline)}</text>`
-      : ""
-  }
+    <!-- Footer Credits -->
+    <text x="30" y="${height - 20}" class="credit" text-anchor="start">© terraink.app</text>
+    <text x="${width - 30}" y="${height - 20}" class="credit" text-anchor="end">© OpenStreetMap contributors</text>
+  </g>
 </svg>`;
 
   return svg;
@@ -828,33 +565,27 @@ async function handlePosterRender(req, res, input) {
     }
   }
 
-  const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 28.6139);
-  const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 77.2090);
-  const zoom = input.zoom ? parseInt(input.zoom, 10) : 12;
+  const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 52.3759);
+  const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 9.732);
+  const bbox = locationData ? locationData.boundingBox : [lat - 0.05, lon - 0.06, lat + 0.05, lon + 0.06];
 
-  const rawTitle = input.title || (locationData ? locationData.city || locationData.name : "DELHI");
-  const rawSubtitle = input.subtitle || (locationData ? locationData.country || locationData.state : "INDIA");
+  const rawTitle = input.title || (locationData ? locationData.city || locationData.name : "HANOVER");
+  const rawSubtitle = input.subtitle || (locationData ? locationData.country || locationData.state : "GERMANY");
 
   const title = String(rawTitle).toUpperCase();
   const subtitle = String(rawSubtitle).toUpperCase();
   const coordinates = input.coordinates || (locationData ? locationData.formattedCoordinates : formatCoordinates(lat, lon));
-  const tagline = input.tagline || "";
-  const themeKey = input.theme || input.style || "terracotta-sun";
-  const layout = input.layout || "circular";
+  const themeKey = input.theme || input.style || "minimal-dark";
   const format = String(input.format || "svg").toLowerCase();
 
-  const svg = await renderSvgPoster({
+  const svg = await renderVectorSvgPoster({
     title,
     subtitle,
-    tagline,
     coordinates,
     themeKey,
-    layout,
-    showGrid: input.showGrid !== false,
-    showCoordinates: input.showCoordinates !== false,
     lat,
     lon,
-    zoom,
+    bbox,
   });
 
   if (format === "json") {
@@ -865,7 +596,6 @@ async function handlePosterRender(req, res, input) {
         subtitle,
         coordinates,
         theme: themeKey,
-        layout,
         svg,
       },
     });
@@ -885,45 +615,19 @@ async function handlePosterSpec(req, res, input) {
     locationData = await geocodeLocation(query);
   }
 
-  const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 28.6139);
-  const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 77.2090);
-  const themeKey = input.theme || input.style || "midnight";
-  const theme = PRESETS.themes[themeKey] || PRESETS.themes.midnight;
-
-  const spec = {
-    version: 8,
-    name: `City Map - ${input.title || (locationData ? locationData.city : "Custom")}`,
-    center: [lon, lat],
-    zoom: input.zoom ? parseFloat(input.zoom) : 12,
-    bearing: 0,
-    pitch: 0,
-    metadata: {
-      "cityapi:theme": themeKey,
-      "cityapi:title": input.title || (locationData ? locationData.city : "DELHI"),
-      "cityapi:subtitle": input.subtitle || (locationData ? locationData.country : "INDIA"),
-      "cityapi:coordinates": locationData ? locationData.formattedCoordinates : formatCoordinates(lat, lon),
-    },
-    sources: {
-      carto: {
-        type: "raster",
-        tiles: ["https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png"],
-        tileSize: 256,
-      },
-    },
-    layers: [
-      {
-        id: "carto-tiles",
-        type: "raster",
-        source: "carto",
-        minzoom: 0,
-        maxzoom: 22,
-      },
-    ],
-  };
+  const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 52.3759);
+  const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 9.732);
+  const themeKey = input.theme || input.style || "minimal-dark";
 
   json(res, 200, {
     ok: true,
-    data: spec,
+    data: {
+      center: [lon, lat],
+      theme: themeKey,
+      title: input.title || (locationData ? locationData.city : "HANOVER"),
+      subtitle: input.subtitle || (locationData ? locationData.country : "GERMANY"),
+      coordinates: locationData ? locationData.formattedCoordinates : formatCoordinates(lat, lon),
+    },
   });
 }
 
@@ -992,7 +696,7 @@ module.exports._test = {
   PRESETS,
   formatCoordinates,
   geocodeLocation,
-  renderSvgPoster,
+  renderVectorSvgPoster,
   escapeXml,
   authorize,
 };

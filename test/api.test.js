@@ -4,56 +4,43 @@ const assert = require("node:assert/strict");
 const handler = require("../api/index.js");
 const { _test } = require("../api/index.js");
 
-test("formatCoordinates formats DMS correctly", () => {
-  const result = _test.formatCoordinates(48.8566, 2.3522);
-  assert.match(result, /48° 51' 24" N \/ 2° 21' 8" E/);
-
-  const southWest = _test.formatCoordinates(-33.8688, -151.2093);
-  assert.match(southWest, /33° 52' 8" S \/ 151° 12' 33" W/);
+test("formatCoordinates formats decimal coordinates correctly", () => {
+  const result = _test.formatCoordinates(52.3759, 9.732);
+  assert.equal(result, "52.3759° N / 9.7320° E");
 });
 
-test("PRESETS includes expanded 25 themes, 6 layouts, and 11 sizes", () => {
-  assert.equal(Object.keys(_test.PRESETS.themes).length, 25);
-  assert.ok(_test.PRESETS.themes["nordic-frost"]);
-  assert.ok(_test.PRESETS.themes["japanese-ink"]);
-  assert.ok(_test.PRESETS.themes["tokyo-night"]);
-  assert.ok(_test.PRESETS.themes["synthwave-80s"]);
-  assert.equal(_test.PRESETS.layouts.length, 6);
-  assert.equal(_test.PRESETS.sizes.length, 11);
+test("PRESETS includes core themes", () => {
+  assert.ok(_test.PRESETS.themes.midnight);
+  assert.ok(_test.PRESETS.themes["minimal-dark"]);
+  assert.ok(_test.PRESETS.themes["warm-vintage"]);
+  assert.ok(_test.PRESETS.themes["terracotta-sun"]);
 });
 
 test("escapeXml sanitizes special characters", () => {
   assert.equal(
-    _test.escapeXml('<Paris & "France">'),
-    "&lt;Paris &amp; &quot;France&quot;&gt;",
+    _test.escapeXml('<Hanover & "Germany">'),
+    "&lt;Hanover &amp; &quot;Germany&quot;&gt;",
   );
 });
 
-test("renderSvgPoster handles multiple themes and layouts", async () => {
-  const svgCircle = await _test.renderSvgPoster({
-    title: "TOKYO",
-    subtitle: "JAPAN",
-    themeKey: "tokyo-night",
-    layout: "circular",
+test("renderVectorSvgPoster generates true vector SVG poster", async () => {
+  const svg = await _test.renderVectorSvgPoster({
+    title: "HANOVER",
+    subtitle: "GERMANY",
+    coordinates: "52.3759° N / 9.7320° E",
+    themeKey: "minimal-dark",
+    lat: 52.3759,
+    lon: 9.732,
+    bbox: [52.33, 9.67, 52.42, 9.79],
   });
-  assert.ok(svgCircle.includes("TOKYO"));
-  assert.ok(svgCircle.includes("#13111C")); // Tokyo night background
 
-  const svgOctagon = await _test.renderSvgPoster({
-    title: "KYOTO",
-    subtitle: "JAPAN",
-    themeKey: "japanese-ink",
-    layout: "octagon",
-  });
-  assert.ok(svgOctagon.includes("polygon points="));
-
-  const svgBadge = await _test.renderSvgPoster({
-    title: "OSLO",
-    subtitle: "NORWAY",
-    themeKey: "nordic-frost",
-    layout: "badge",
-  });
-  assert.ok(svgBadge.includes("stroke-dasharray="));
+  assert.ok(svg.includes("<?xml"));
+  assert.ok(svg.includes('<svg width="800" height="1000"'));
+  assert.ok(svg.includes("HANOVER"));
+  assert.ok(svg.includes("GERMANY"));
+  assert.ok(svg.includes("52.3759° N / 9.7320° E"));
+  assert.ok(svg.includes("© terraink.app"));
+  assert.ok(svg.includes("© OpenStreetMap contributors"));
 });
 
 test("handler endpoints respond correctly", async () => {
@@ -94,7 +81,7 @@ test("handler endpoints respond correctly", async () => {
 test("handler returns SVG for poster render GET request", async () => {
   const req = {
     method: "GET",
-    url: "/api/v1/poster/render?title=OSLO&subtitle=NORWAY&theme=nordic-frost&layout=badge",
+    url: "/api/v1/poster/render?title=HANOVER&subtitle=GERMANY&theme=minimal-dark",
     headers: {},
   };
 
@@ -121,6 +108,6 @@ test("handler returns SVG for poster render GET request", async () => {
 
   assert.equal(statusCode, 200);
   assert.equal(headers["Content-Type"], "image/svg+xml; charset=utf-8");
-  assert.ok(body.includes("OSLO"));
-  assert.ok(body.includes("NORWAY"));
+  assert.ok(body.includes("HANOVER"));
+  assert.ok(body.includes("GERMANY"));
 });
