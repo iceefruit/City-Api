@@ -35,7 +35,7 @@ test("renderVectorSvgPoster generates true vector SVG poster", async () => {
   });
 
   assert.ok(svg.includes("<?xml"));
-  assert.ok(svg.includes('<svg width="800" height="1000"'));
+  assert.ok(svg.includes('<svg width="1000" height="750"'));
   assert.ok(svg.includes("H A N O V E R"));
   assert.ok(svg.includes("GERMANY"));
   assert.ok(svg.includes("52.3759° N / 9.7320° E"));

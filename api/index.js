@@ -3,8 +3,8 @@ const crypto = require("node:crypto");
 const { PbfReader } = require("pbf");
 const { VectorTile } = require("@mapbox/vector-tile");
 
-const VERSION = "4.0.0";
-const USER_AGENT = "City-Api/4.0 (+https://github.com/iceefruit/City-Api)";
+const VERSION = "5.0.0";
+const USER_AGENT = "City-Api/5.0 (+https://github.com/iceefruit/City-Api)";
 
 class ApiError extends Error {
   constructor(code, message, status = 400, retryable = false) {
@@ -17,15 +17,32 @@ const PRESETS = {
   themes: {
     midnight: {
       name: "Midnight Obsidian",
-      background: "#050505",
+      background: "#08080a",
       text: "#FFFFFF",
-      subtext: "#A3A3A3",
+      subtext: "#A1A1AA",
       accent: "#FFFFFF",
       motorway: "#FFFFFF",
-      primary: "#D4D4D4",
-      secondary: "#737373",
-      minor: "#262626",
-      water: "#0C192C",
+      primary: "#D4D6E0",
+      secondary: "#6E7282",
+      minor: "#262832",
+      park: "#12141a",
+      building: "#161822",
+      water: "#0C121E",
+      border: "#262626",
+    },
+    obsidian: {
+      name: "Obsidian Charcoal",
+      background: "#08080a",
+      text: "#FFFFFF",
+      subtext: "#A1A1AA",
+      accent: "#FFFFFF",
+      motorway: "#FFFFFF",
+      primary: "#D4D6E0",
+      secondary: "#6E7282",
+      minor: "#262832",
+      park: "#12141a",
+      building: "#161822",
+      water: "#0C121E",
       border: "#262626",
     },
     "minimal-dark": {
@@ -38,6 +55,8 @@ const PRESETS = {
       primary: "#D4D4D4",
       secondary: "#737373",
       minor: "#262626",
+      park: "#111115",
+      building: "#16161a",
       water: "#0C192C",
       border: "#333333",
     },
@@ -51,6 +70,8 @@ const PRESETS = {
       primary: "#3F3F46",
       secondary: "#A1A1AA",
       minor: "#E4E4E7",
+      park: "#F4EFE6",
+      building: "#EFE8DC",
       water: "#BAE6FD",
       border: "#D4D4D8",
     },
@@ -64,6 +85,8 @@ const PRESETS = {
       primary: "#7DD3FC",
       secondary: "#0284C7",
       minor: "#075985",
+      park: "#042546",
+      building: "#06325C",
       water: "#0C4A6E",
       border: "#0284C7",
     },
@@ -77,6 +100,8 @@ const PRESETS = {
       primary: "#D97706",
       secondary: "#78350F",
       minor: "#292524",
+      park: "#171412",
+      building: "#211D1A",
       water: "#1C1917",
       border: "#44403C",
     },
@@ -90,6 +115,8 @@ const PRESETS = {
       primary: "#10B981",
       secondary: "#047857",
       minor: "#064E3B",
+      park: "#033A2D",
+      building: "#044738",
       water: "#022C22",
       border: "#047857",
     },
@@ -103,6 +130,8 @@ const PRESETS = {
       primary: "#06B6D4",
       secondary: "#8B5CF6",
       minor: "#1E1B4B",
+      park: "#0B0B14",
+      building: "#121220",
       water: "#0F172A",
       border: "#EC4899",
     },
@@ -116,47 +145,17 @@ const PRESETS = {
       primary: "#C2410C",
       secondary: "#F97316",
       minor: "#FED7AA",
+      park: "#F8EBDC",
+      building: "#F4E0CC",
       water: "#E0F2FE",
       border: "#FDBA74",
-    },
-    "japanese-ink": {
-      name: "Japanese Sumi Ink",
-      background: "#F9F8F6",
-      text: "#0A0A0A",
-      subtext: "#525252",
-      accent: "#DC2626",
-      motorway: "#0A0A0A",
-      primary: "#262626",
-      secondary: "#737373",
-      minor: "#E5E5E5",
-      water: "#E5E7EB",
-      border: "#A3A3A3",
-    },
-    "tokyo-night": {
-      name: "Tokyo Neon Night",
-      background: "#0B0914",
-      text: "#FFFFFF",
-      subtext: "#A5B4FC",
-      accent: "#F43F5E",
-      motorway: "#F43F5E",
-      primary: "#3B82F6",
-      secondary: "#6366F1",
-      minor: "#1E1B4B",
-      water: "#0F172A",
-      border: "#6366F1",
     },
   },
   layouts: [
     { id: "full", name: "Full Bleed Canvas", description: "Edge-to-edge vector street map poster with wide typography" },
     { id: "minimal", name: "Minimal Clean", description: "Clean borderless vector graphic with overlaid typography" },
   ],
-  sizes: [
-    { id: "A4", aspect: "1:1.414", width: 210, height: 297, unit: "mm" },
-    { id: "A3", aspect: "1:1.414", width: 297, height: 420, unit: "mm" },
-    { id: "18x24", aspect: "3:4", width: 18, height: 24, unit: "in" },
-    { id: "24x36", aspect: "2:3", width: 24, height: 36, unit: "in" },
-    { id: "square", aspect: "1:1", width: 500, height: 500, unit: "mm" },
-  ],
+  orientations: ["landscape", "portrait"],
 };
 
 function json(res, status, body) {
@@ -351,18 +350,21 @@ async function renderVectorSvgPoster(options) {
     title = "HANOVER",
     subtitle = "GERMANY",
     coordinates = "52.3759° N / 9.7320° E",
-    themeKey = "minimal-dark",
+    themeKey = "obsidian",
+    orientation = "landscape",
     lat = 52.3759,
     lon = 9.732,
     zoom = 13,
   } = options;
 
-  const theme = PRESETS.themes[themeKey] || PRESETS.themes["minimal-dark"];
-  const width = 800;
-  const height = 1000;
-  const tileSizePx = 220;
+  const theme = PRESETS.themes[themeKey] || PRESETS.themes.obsidian;
+
+  const isLandscape = orientation === "landscape";
+  const width = isLandscape ? 1000 : 800;
+  const height = isLandscape ? 750 : 1000;
+  const tileSizePx = isLandscape ? 250 : 220;
   const centerX = width / 2;
-  const centerY = height / 2 - 40;
+  const centerY = height / 2 - (isLandscape ? 30 : 40);
 
   const tiles = await fetchOpenFreeMapVectorTiles(lat, lon, zoom);
 
@@ -371,6 +373,8 @@ async function renderVectorSvgPoster(options) {
   const secondaryPaths = [];
   const minorPaths = [];
   const waterPaths = [];
+  const parkPaths = [];
+  const buildingPaths = [];
 
   for (const { dx, dy, tile } of tiles) {
     const tileOriginX = centerX + dx * tileSizePx - tileSizePx / 2;
@@ -378,6 +382,45 @@ async function renderVectorSvgPoster(options) {
 
     const layers = tile.layers;
 
+    // Parks & Landcover
+    if (layers.park || layers.landcover || layers.landuse) {
+      const parkLayer = layers.park || layers.landcover || layers.landuse;
+      for (let i = 0; i < parkLayer.length; i++) {
+        const feature = parkLayer.feature(i);
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+        for (const ring of geom) {
+          if (ring.length < 3) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          parkPaths.push("M " + pathPoints.join(" L ") + " Z");
+        }
+      }
+    }
+
+    // Buildings
+    if (layers.building) {
+      const bld = layers.building;
+      for (let i = 0; i < bld.length; i++) {
+        const feature = bld.feature(i);
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+        for (const ring of geom) {
+          if (ring.length < 3) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          buildingPaths.push("M " + pathPoints.join(" L ") + " Z");
+        }
+      }
+    }
+
+    // Transportation
     if (layers.transportation) {
       const trans = layers.transportation;
       for (let i = 0; i < trans.length; i++) {
@@ -402,6 +445,7 @@ async function renderVectorSvgPoster(options) {
       }
     }
 
+    // Water
     if (layers.water) {
       const water = layers.water;
       for (let i = 0; i < water.length; i++) {
@@ -421,7 +465,6 @@ async function renderVectorSvgPoster(options) {
     }
   }
 
-  // Format letter spacing for title
   const formattedTitle = title.split("").join(" ");
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
@@ -433,57 +476,67 @@ async function renderVectorSvgPoster(options) {
     .credit { font-family: 'Courier New', monospace; font-size: 10px; fill: ${theme.subtext}; opacity: 0.5; }
   </style>
 
-  <!-- Dark Canvas Background -->
+  <!-- Dark Pitch Background -->
   <rect width="${width}" height="${height}" fill="${theme.background}" />
 
-  <!-- Vector Water Polygons -->
+  <!-- Landcover / Parks Polygons -->
+  <g id="parks" fill="${theme.park}" stroke="none" opacity="0.9">
+    ${parkPaths.map((d) => '<path d="' + d + '" />').join("\n")}
+  </g>
+
+  <!-- Building Footprints -->
+  <g id="buildings" fill="${theme.building}" stroke="none" opacity="0.6">
+    ${buildingPaths.map((d) => '<path d="' + d + '" />').join("\n")}
+  </g>
+
+  <!-- Water Features -->
   <g id="water-features" fill="${theme.water}" stroke="none">
     ${waterPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Vector Minor Streets -->
-  <g id="minor-streets" stroke="${theme.minor}" stroke-width="0.6" fill="none" opacity="0.9">
+  <!-- Minor Streets -->
+  <g id="minor-streets" stroke="${theme.minor}" stroke-width="0.6" fill="none" opacity="0.85">
     ${minorPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Vector Secondary Roads -->
+  <!-- Secondary Roads -->
   <g id="secondary-roads" stroke="${theme.secondary}" stroke-width="1.1" fill="none" opacity="0.95">
     ${secondaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Vector Primary Highways -->
+  <!-- Primary Highways -->
   <g id="primary-highways" stroke="${theme.primary}" stroke-width="1.8" fill="none">
     ${primaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Vector Motorways -->
-  <g id="motorways" stroke="${theme.motorway}" stroke-width="2.5" fill="none">
+  <!-- Motorways -->
+  <g id="motorways" stroke="${theme.motorway}" stroke-width="2.6" fill="none">
     ${motorwayPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Bottom Gradient Vignette for Text Clarity -->
+  <!-- Bottom Gradient Overlay -->
   <defs>
     <linearGradient id="fadeOverlay" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${theme.background}" stop-opacity="0" />
-      <stop offset="60%" stop-color="${theme.background}" stop-opacity="0.8" />
+      <stop offset="60%" stop-color="${theme.background}" stop-opacity="0.85" />
       <stop offset="100%" stop-color="${theme.background}" stop-opacity="0.98" />
     </linearGradient>
   </defs>
-  <rect y="${height - 240}" width="${width}" height="240" fill="url(#fadeOverlay)" />
+  <rect y="${height - 180}" width="${width}" height="180" fill="url(#fadeOverlay)" />
 
-  <!-- Typography & Cartographic Metadata -->
+  <!-- Exact Terraink Typography -->
   <g id="typography">
-    <text x="${width / 2}" y="${height - 110}" class="title" font-size="40" text-anchor="middle">${escapeXml(formattedTitle)}</text>
+    <text x="${width / 2}" y="${height - 85}" class="title" font-size="44" text-anchor="middle">${escapeXml(formattedTitle)}</text>
     
     <!-- Accent Line under Title -->
-    <line x1="${width / 2 - 60}" y1="${height - 95}" x2="${width / 2 + 60}" y2="${height - 95}" stroke="${theme.accent}" stroke-width="1.5" opacity="0.8" />
+    <line x1="${width / 2 - 65}" y1="${height - 72}" x2="${width / 2 + 65}" y2="${height - 72}" stroke="${theme.accent}" stroke-width="1.5" opacity="0.8" />
 
-    <text x="${width / 2}" y="${height - 65}" class="subtitle" font-size="16" text-anchor="middle">${escapeXml(subtitle)}</text>
-    <text x="${width / 2}" y="${height - 40}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>
+    <text x="${width / 2}" y="${height - 46}" class="subtitle" font-size="16" text-anchor="middle">${escapeXml(subtitle)}</text>
+    <text x="${width / 2}" y="${height - 26}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>
 
     <!-- Footer Credits -->
-    <text x="30" y="${height - 18}" class="credit" text-anchor="start">© terraink.app</text>
-    <text x="${width - 30}" y="${height - 18}" class="credit" text-anchor="end">© OpenStreetMap contributors</text>
+    <text x="30" y="${height - 12}" class="credit" text-anchor="start">© terraink.app</text>
+    <text x="${width - 30}" y="${height - 12}" class="credit" text-anchor="end">© OpenStreetMap contributors</text>
   </g>
 </svg>`;
 
@@ -577,7 +630,8 @@ async function handlePosterRender(req, res, input) {
   const title = String(rawTitle).toUpperCase();
   const subtitle = String(rawSubtitle).toUpperCase();
   const coordinates = input.coordinates || (locationData ? locationData.formattedCoordinates : formatCoordinates(lat, lon));
-  const themeKey = input.theme || input.style || "minimal-dark";
+  const themeKey = input.theme || input.style || "obsidian";
+  const orientation = input.orientation || "landscape";
   const format = String(input.format || "svg").toLowerCase();
 
   const svg = await renderVectorSvgPoster({
@@ -585,6 +639,7 @@ async function handlePosterRender(req, res, input) {
     subtitle,
     coordinates,
     themeKey,
+    orientation,
     lat,
     lon,
     zoom,
@@ -598,6 +653,7 @@ async function handlePosterRender(req, res, input) {
         subtitle,
         coordinates,
         theme: themeKey,
+        orientation,
         svg,
       },
     });
@@ -619,7 +675,7 @@ async function handlePosterSpec(req, res, input) {
 
   const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 52.3759);
   const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 9.732);
-  const themeKey = input.theme || input.style || "minimal-dark";
+  const themeKey = input.theme || input.style || "obsidian";
 
   json(res, 200, {
     ok: true,

@@ -30,8 +30,6 @@ function lat2tile(lat, zoom) {
   const centerTileX = lon2tile(lon, zoom);
   const centerTileY = lat2tile(lat, zoom);
 
-  console.log("Center tile for Hanover (z=13):", centerTileX, centerTileY);
-
   const fetchPromises = [];
   const radius = 2; // 5x5 grid
 
@@ -60,19 +58,21 @@ function lat2tile(lat, zoom) {
   }
 
   const tileResults = (await Promise.all(fetchPromises)).filter(Boolean);
-  console.log("Fetched OpenFreeMap vector tiles count:", tileResults.length);
 
-  const svgWidth = 800;
-  const svgHeight = 1000;
-  const tileSizePx = 220;
+  // Landscape mode matching photo (1000 x 750)
+  const svgWidth = 1000;
+  const svgHeight = 750;
+  const tileSizePx = 250;
   const centerX = svgWidth / 2;
-  const centerY = svgHeight / 2 - 40;
+  const centerY = svgHeight / 2 - 30;
 
   const motorwayPaths = [];
   const primaryPaths = [];
   const secondaryPaths = [];
   const minorPaths = [];
   const waterPaths = [];
+  const parkPaths = [];
+  const buildingPaths = [];
 
   for (const { dx, dy, tile } of tileResults) {
     const tileOriginX = centerX + dx * tileSizePx - tileSizePx / 2;
@@ -80,6 +80,45 @@ function lat2tile(lat, zoom) {
 
     const layers = tile.layers;
 
+    // Parks / Landcover (Forests like Eilenriede)
+    if (layers.park || layers.landcover || layers.landuse) {
+      const parkLayer = layers.park || layers.landcover || layers.landuse;
+      for (let i = 0; i < parkLayer.length; i++) {
+        const feature = parkLayer.feature(i);
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+        for (const ring of geom) {
+          if (ring.length < 3) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          parkPaths.push("M " + pathPoints.join(" L ") + " Z");
+        }
+      }
+    }
+
+    // Buildings
+    if (layers.building) {
+      const bld = layers.building;
+      for (let i = 0; i < bld.length; i++) {
+        const feature = bld.feature(i);
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+        for (const ring of geom) {
+          if (ring.length < 3) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          buildingPaths.push("M " + pathPoints.join(" L ") + " Z");
+        }
+      }
+    }
+
+    // Transportation
     if (layers.transportation) {
       const trans = layers.transportation;
       for (let i = 0; i < trans.length; i++) {
@@ -104,6 +143,7 @@ function lat2tile(lat, zoom) {
       }
     }
 
+    // Water
     if (layers.water) {
       const water = layers.water;
       for (let i = 0; i < water.length; i++) {
@@ -123,66 +163,66 @@ function lat2tile(lat, zoom) {
     }
   }
 
-  console.log(
-    "Processed paths - Motorways:",
-    motorwayPaths.length,
-    "Primary:",
-    primaryPaths.length,
-    "Secondary:",
-    secondaryPaths.length,
-    "Minor:",
-    minorPaths.length,
-    "Water:",
-    waterPaths.length,
-  );
-
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${svgWidth}" height="${svgHeight}" fill="#000000" />
+  <!-- Dark Pitch Background matching Hanover reference photo -->
+  <rect width="${svgWidth}" height="${svgHeight}" fill="#08080a" />
 
-  <!-- Water -->
-  <g fill="#0c192c" stroke="none">
+  <!-- Landcover / Parks Polygons (e.g. Eilenriede forest) -->
+  <g fill="#12141a" stroke="none" opacity="0.9">
+    ${parkPaths.map((d) => '<path d="' + d + '" />').join("\n")}
+  </g>
+
+  <!-- Buildings -->
+  <g fill="#161822" stroke="none" opacity="0.6">
+    ${buildingPaths.map((d) => '<path d="' + d + '" />').join("\n")}
+  </g>
+
+  <!-- Water Features -->
+  <g fill="#0c121e" stroke="none">
     ${waterPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Minor Roads -->
-  <g stroke="#262626" stroke-width="0.6" fill="none">
+  <!-- Minor / Local Streets -->
+  <g stroke="#262832" stroke-width="0.6" fill="none" opacity="0.85">
     ${minorPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
   <!-- Secondary Roads -->
-  <g stroke="#737373" stroke-width="1.1" fill="none">
+  <g stroke="#6e7282" stroke-width="1.1" fill="none" opacity="0.95">
     ${secondaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Primary Roads -->
-  <g stroke="#d4d4d4" stroke-width="1.8" fill="none">
+  <!-- Primary Highways -->
+  <g stroke="#d4d6e0" stroke-width="1.8" fill="none">
     ${primaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Motorways -->
-  <g stroke="#ffffff" stroke-width="2.5" fill="none">
+  <!-- Motorways / Major Freeways -->
+  <g stroke="#ffffff" stroke-width="2.6" fill="none">
     ${motorwayPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Bottom Typography Overlay -->
+  <!-- Bottom Gradient Overlay for Text Clarity -->
   <defs>
     <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#000000" stop-opacity="0" />
-      <stop offset="70%" stop-color="#000000" stop-opacity="0.95" />
+      <stop offset="0%" stop-color="#08080a" stop-opacity="0" />
+      <stop offset="60%" stop-color="#08080a" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#08080a" stop-opacity="0.98" />
     </linearGradient>
   </defs>
-  <rect y="${svgHeight - 220}" width="${svgWidth}" height="220" fill="url(#fade)" />
+  <rect y="${svgHeight - 180}" width="${svgWidth}" height="180" fill="url(#fade)" />
 
-  <text x="${svgWidth / 2}" y="${svgHeight - 110}" font-family="Arial, sans-serif" font-weight="900" font-size="44" letter-spacing="18" fill="#ffffff" text-anchor="middle">H A N O V E R</text>
-  <line x1="${svgWidth / 2 - 60}" y1="${svgHeight - 95}" x2="${svgWidth / 2 + 60}" y2="${svgHeight - 95}" stroke="#ffffff" stroke-width="1.5" />
-  <text x="${svgWidth / 2}" y="${svgHeight - 65}" font-family="Arial, sans-serif" font-weight="500" font-size="16" letter-spacing="10" fill="#ffffff" text-anchor="middle">GERMANY</text>
-  <text x="${svgWidth / 2}" y="${svgHeight - 40}" font-family="monospace" font-size="12" letter-spacing="4" fill="#888888" text-anchor="middle">52.3759° N / 9.7320° E</text>
+  <!-- Exact Hanover Reference Typography -->
+  <text x="${svgWidth / 2}" y="${svgHeight - 85}" font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="44" letter-spacing="18" fill="#ffffff" text-anchor="middle">H A N O V E R</text>
+  <line x1="${svgWidth / 2 - 65}" y1="${svgHeight - 72}" x2="${svgWidth / 2 + 65}" y2="${svgHeight - 72}" stroke="#ffffff" stroke-width="1.5" opacity="0.8" />
+  <text x="${svgWidth / 2}" y="${svgHeight - 46}" font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="500" font-size="16" letter-spacing="8" fill="#ffffff" text-anchor="middle">GERMANY</text>
+  <text x="${svgWidth / 2}" y="${svgHeight - 26}" font-family="'Courier New', monospace" font-size="12" letter-spacing="3" fill="#a1a1aa" text-anchor="middle">52.3759° N / 9.7320° E</text>
 
-  <text x="30" y="${svgHeight - 18}" font-family="monospace" font-size="10" fill="#666666">© terraink.app</text>
-  <text x="${svgWidth - 30}" y="${svgHeight - 18}" font-family="monospace" font-size="10" fill="#666666" text-anchor="end">© OpenStreetMap contributors</text>
+  <text x="30" y="${svgHeight - 12}" font-family="'Courier New', monospace" font-size="10" fill="#52525b">© terraink.app</text>
+  <text x="${svgWidth - 30}" y="${svgHeight - 12}" font-family="'Courier New', monospace" font-size="10" fill="#52525b" text-anchor="end">© OpenStreetMap contributors</text>
 </svg>`;
 
   fs.writeFileSync(path.join(__dirname, "openfreemap_hanover.svg"), svg, "utf-8");
-  console.log("Saved OpenFreeMap vector SVG poster to:", path.join(__dirname, "openfreemap_hanover.svg"));
+  console.log("Saved updated landscape Hanover vector SVG poster to:", path.join(__dirname, "openfreemap_hanover.svg"));
 })();
