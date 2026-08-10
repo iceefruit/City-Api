@@ -1,100 +1,58 @@
-# City API 🗺️🎨
+# City API
 
-A fast, high-performance Cartographic City Map Poster API built for Vercel. Resolves location geocoding, generates cartographic theme specs, and renders customizable vector SVG city map posters on demand with zero external dependencies.
+A fast, serverless-oriented API built for Vercel that resolves locations into customizable vector SVG city map posters, cartographic theme presets, and MapLibre GL specs. It provides instant rendering and geocoding with zero external dependencies, making it perfect for Discord bots, web applications, and print services.
 
----
+## Features
 
-## ⚡ Features
+- **Custom Map Posters:** Renders scalable vector SVG city map posters with customizable titles, subtitles, coordinates, and frames.
+- **Curated Theme Presets:** Includes 25 hand-crafted color palettes (`midnight`, `warm-vintage`, `blueprint`, `tokyo-night`, `japanese-ink`, etc.).
+- **Flexible Frame Layouts:** Supports 6 layout styles (`circular`, `full`, `minimal`, `octagon`, `badge`, and `inset-border`).
+- **Location Geocoding:** Built-in OpenStreetMap Nominatim resolution for coordinates, bounding boxes, and formatted DMS coordinates.
+- **Serverless Ready:** Built to run efficiently as a Vercel serverless function with zero physical server requirements.
 
-- **Custom Cartographic City Map Poster Rendering:** Generates SVG city map posters with custom titles, subtitles, coordinates, theme color palettes, and circular/octagonal/badge viewports.
-- **25 Curated Map Themes:** Includes `midnight`, `warm-vintage`, `blueprint`, `minimal-dark`, `pastel`, `copper`, `monochrome`, `emerald`, `cyberpunk`, `nordic-frost`, `terracotta-sun`, `japanese-ink`, `golden-hour`, `oceanic-deep`, `botanical-sage`, `synthwave-80s`, `champagne-luxury`, `mariner-nautical`, `tokyo-night`, `sahara-dune`, `alpine-snow`, `volcanic-basalt`, `graphite-minimal`, `amethyst-dusk`, and `coffee-roast`.
-- **6 Poster Layout Styles:** `circular`, `full`, `minimal`, `octagon`, `badge`, and `inset-border`.
-- **11 Poster Sizes:** `A5`, `A4`, `A3`, `A2`, `11x14`, `16x20`, `18x24`, `24x36`, `square`, `widescreen`, and `phone-wallpaper`.
-- **Location Geocoding:** Built-in integration with OpenStreetMap Nominatim for resolving city names, countries, bounding boxes, and formatted DMS coordinates.
-- **MapLibre Spec Generator:** Generates full MapLibre GL style JSON specs and GeoJSON metadata for interactive map client integration.
-- **100% Serverless & Web-Only:** Built for Vercel (Node 22) with zero physical server requirements or native GPU dependencies.
+## Usage
 
----
+### Endpoints
 
-## 📡 API Endpoints
+- **POST / GET** `/api/v1/poster/render` — Render vector SVG city map posters
+- **GET** `/api/v1/presets` — List all themes, layouts, and poster sizes
+- **POST / GET** `/api/v1/geocode` — Resolve place names to coordinates
+- **POST / GET** `/api/v1/poster/spec` — Generate MapLibre GL style configuration specs
+- **GET** `/api/v1/health` — Check service health and route status
 
-### 1. `GET /api/v1/health`
-Check service status and available routes.
+### Request Headers
 
----
+- `Authorization: Bearer <YOUR_API_KEY>` (or `x-api-key: <YOUR_API_KEY>`)
 
-### 2. `GET /api/v1/presets`
-Retrieve list of all 25 cartographic color themes, 6 poster layouts, and 11 poster sizes.
+### Request Example (JSON)
 
----
-
-### 3. `GET` / `POST` `/api/v1/geocode`
-Resolve place names into coordinates and metadata.
-
-* **Query / Body:** `{"query": "Tokyo, Japan"}`
-* **Response:**
 ```json
 {
-  "ok": true,
-  "data": {
-    "id": "123456",
-    "name": "Tokyo",
-    "city": "Tokyo",
-    "country": "Japan",
-    "latitude": 35.6762,
-    "longitude": 139.6503,
-    "formattedCoordinates": "35° 40' 34\" N / 139° 39' 1\" E"
-  }
+  "location": "Tokyo, Japan",
+  "title": "TOKYO",
+  "subtitle": "JAPAN",
+  "theme": "tokyo-night",
+  "layout": "badge"
 }
 ```
 
----
+### Response
 
-### 4. `GET` / `POST` `/api/v1/poster/render`
-Render a scalable SVG city map poster.
+The `/api/v1/poster/render` endpoint returns a direct `image/svg+xml` binary vector graphic (or structured JSON payload when `format=json`).
 
-* **Headers:** `Authorization: Bearer <API_KEY>` (when `API_KEY` is set in production)
-* **Query / Body Parameters:**
-  - `location`: `"Tokyo, Japan"` (or `query` / `q`)
-  - `title`: `"TOKYO"` (Optional custom header)
-  - `subtitle`: `"JAPAN"` (Optional custom subheader)
-  - `theme`: `"tokyo-night"` (Default: `"midnight"`, see `/api/v1/presets` for all 25 themes)
-  - `layout`: `"badge"` (Options: `"circular"`, `"full"`, `"minimal"`, `"octagon"`, `"badge"`, `"inset-border"`)
-  - `format`: `"svg"` (or `"json"` to receive SVG wrapped in JSON object)
+## Setup & Deployment
 
----
+1. **Deploy to Vercel:** Deploy this repository to your Vercel account.
+2. **Environment Variables:** Set the `API_KEY` in your Vercel project settings (required for production use). This will be used for Bearer authentication.
+3. **CORS:** You can optionally configure `CORS_ORIGIN` for browser-based access.
 
-### 5. `GET` / `POST` `/api/v1/poster/spec`
-Generate MapLibre GL style configuration spec.
+> **Warning:** Never commit your `API_KEY` or other secrets to the repository.
 
----
+## Development
 
-## 🛠️ Setup & Local Development
-
-1. **Clone & Install:**
-   ```bash
-   cd City-Api
-   npm install
-   ```
-
-2. **Run Tests & Checks:**
-   ```bash
-   npm test
-   npm run check
-   ```
-
----
-
-## 🚀 Vercel Deployment
-
-Deploy directly to Vercel via CLI:
+Run local tests and syntax checks with:
 
 ```bash
-npx vercel
+npm test
+npm run check
 ```
-
----
-
-## 📄 License
-
-[MIT](LICENSE) &copy; 2026 [iceefruit](https://github.com/iceefruit)
