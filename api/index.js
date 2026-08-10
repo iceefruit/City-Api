@@ -832,8 +832,11 @@ async function handlePosterRender(req, res, input) {
   const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 77.2090);
   const zoom = input.zoom ? parseInt(input.zoom, 10) : 12;
 
-  const title = input.title || (locationData ? locationData.city : "DELHI");
-  const subtitle = input.subtitle || (locationData ? locationData.country || locationData.state : "INDIA");
+  const rawTitle = input.title || (locationData ? locationData.city || locationData.name : "DELHI");
+  const rawSubtitle = input.subtitle || (locationData ? locationData.country || locationData.state : "INDIA");
+
+  const title = String(rawTitle).toUpperCase();
+  const subtitle = String(rawSubtitle).toUpperCase();
   const coordinates = input.coordinates || (locationData ? locationData.formattedCoordinates : formatCoordinates(lat, lon));
   const tagline = input.tagline || "";
   const themeKey = input.theme || input.style || "terracotta-sun";
