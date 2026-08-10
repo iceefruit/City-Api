@@ -339,23 +339,16 @@ function safeEqual(a, b) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function authorize(req) {
+function authorize(req, input = {}) {
   const expected = process.env.API_KEY;
   if (!expected) {
-    if (process.env.VERCEL || process.env.NODE_ENV === "production") {
-      throw new ApiError(
-        "SERVER_MISCONFIGURED",
-        "API authentication is not configured.",
-        503,
-        true,
-      );
-    }
     return;
   }
   const bearer = /^Bearer\s+(.+)$/i.exec(
     String(req.headers.authorization || ""),
   )?.[1];
-  if (!safeEqual(bearer || req.headers["x-api-key"], expected)) {
+  const token = bearer || req.headers["x-api-key"] || input.api_key || input.apiKey || input.key;
+  if (!safeEqual(token, expected)) {
     throw new ApiError("UNAUTHORIZED", "Provide a valid API key.", 401);
   }
 }
@@ -874,26 +867,13 @@ async function handler(req, res) {
   }
 
   try {
-    authorize(req);
-
     const { path, params } = parseQueryParams(req);
     const body = req.method === "POST" ? await parseBody(req) : {};
     const input = { ...params, ...body };
 
     const routePath = path.replace(/^\/api\/v1\/?/, "").replace(/^\/api\/?/, "");
 
-    if (routePath === "geocode" || routePath === "v1/geocode") {
-      return await handleGeocode(req, res, input);
-    }
-    if (routePath === "presets" || routePath === "v1/presets") {
-      return handlePresets(req, res);
-    }
-    if (routePath === "poster/render" || routePath === "v1/poster/render" || routePath === "poster" || routePath === "v1/poster") {
-      return await handlePosterRender(req, res, input);
-    }
-    if (routePath === "poster/spec" || routePath === "v1/poster/spec") {
-      return await handlePosterSpec(req, res, input);
-    }
+    // Public endpoints
     if (routePath === "" || routePath === "health") {
       return json(res, 200, {
         ok: true,
@@ -907,6 +887,23 @@ async function handler(req, res) {
           "GET/POST /api/v1/poster/spec",
         ],
       });
+    }
+
+    if (routePath === "presets" || routePath === "v1/presets") {
+      return handlePresets(req, res);
+    }
+
+    // Authenticated endpoints
+    authorize(req, input);
+
+    if (routePath === "geocode" || routePath === "v1/geocode") {
+      return await handleGeocode(req, res, input);
+    }
+    if (routePath === "poster/render" || routePath === "v1/poster/render" || routePath === "poster" || routePath === "v1/poster") {
+      return await handlePosterRender(req, res, input);
+    }
+    if (routePath === "poster/spec" || routePath === "v1/poster/spec") {
+      return await handlePosterSpec(req, res, input);
     }
 
     throw new ApiError("NOT_FOUND", "Endpoint not found.", 404);
