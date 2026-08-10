@@ -1,12 +1,12 @@
-# Terraink API 🗺️🎨
+# City API 🗺️🎨
 
-A fast, high-performance Cartographic Map Poster API built for Vercel. Inspired by [Terraink](https://github.com/yousifamanuel/terraink), this serverless API resolves location geocoding, generates cartographic theme specs, and renders customizable vector SVG map posters on demand with zero external dependencies.
+A fast, high-performance Cartographic City Map Poster API built for Vercel. Resolves location geocoding, generates cartographic theme specs, and renders customizable vector SVG city map posters on demand with zero external dependencies.
 
 ---
 
 ## ⚡ Features
 
-- **Custom Cartographic Map Poster Rendering:** Generates SVG map posters with custom titles, subtitles, coordinates, theme color palettes, and circular/octagonal/badge viewports.
+- **Custom Cartographic City Map Poster Rendering:** Generates SVG city map posters with custom titles, subtitles, coordinates, theme color palettes, and circular/octagonal/badge viewports.
 - **25 Curated Map Themes:** Includes `midnight`, `warm-vintage`, `blueprint`, `minimal-dark`, `pastel`, `copper`, `monochrome`, `emerald`, `cyberpunk`, `nordic-frost`, `terracotta-sun`, `japanese-ink`, `golden-hour`, `oceanic-deep`, `botanical-sage`, `synthwave-80s`, `champagne-luxury`, `mariner-nautical`, `tokyo-night`, `sahara-dune`, `alpine-snow`, `volcanic-basalt`, `graphite-minimal`, `amethyst-dusk`, and `coffee-roast`.
 - **6 Poster Layout Styles:** `circular`, `full`, `minimal`, `octagon`, `badge`, and `inset-border`.
 - **11 Poster Sizes:** `A5`, `A4`, `A3`, `A2`, `11x14`, `16x20`, `18x24`, `24x36`, `square`, `widescreen`, and `phone-wallpaper`.
@@ -51,7 +51,7 @@ Resolve place names into coordinates and metadata.
 ---
 
 ### 4. `GET` / `POST` `/api/v1/poster/render`
-Render a scalable SVG map poster.
+Render a scalable SVG city map poster.
 
 * **Headers:** `Authorization: Bearer <API_KEY>` (when `API_KEY` is set in production)
 * **Query / Body Parameters:**
@@ -73,7 +73,7 @@ Generate MapLibre GL style configuration spec.
 
 1. **Clone & Install:**
    ```bash
-   cd Terraink-Api
+   cd City-Api
    npm install
    ```
 

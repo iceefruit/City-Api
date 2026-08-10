@@ -88,7 +88,7 @@ test("handler endpoints respond correctly", async () => {
   assert.equal(headers["Content-Type"], "application/json; charset=utf-8");
   const parsed = JSON.parse(body);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.service, "Terraink API");
+  assert.equal(parsed.service, "City API");
 });
 
 test("handler returns SVG for poster render GET request", async () => {

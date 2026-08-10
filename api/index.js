@@ -2,7 +2,7 @@
 const crypto = require("node:crypto");
 
 const VERSION = "1.1.0";
-const USER_AGENT = "Terraink-Api/1.1 (+https://github.com/iceefruit/Terraink-Api)";
+const USER_AGENT = "City-Api/1.1 (+https://github.com/iceefruit/City-Api)";
 
 class ApiError extends Error {
   constructor(code, message, status = 400, retryable = false) {
@@ -897,7 +897,7 @@ async function handler(req, res) {
     if (routePath === "" || routePath === "health") {
       return json(res, 200, {
         ok: true,
-        service: "Terraink API",
+        service: "City API",
         version: VERSION,
         status: "healthy",
         endpoints: [

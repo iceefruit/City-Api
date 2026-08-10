@@ -1,7 +1,7 @@
 {
-  "name": "terraink-api",
+  "name": "city-api",
   "version": "1.0.0",
-  "description": "A high-performance Cartographic Map Poster API for Vercel. Resolves locations, map styles, vector map posters, and MapLibre/OSM specs.",
+  "description": "A high-performance Cartographic City Map Poster API for Vercel. Resolves locations, map styles, vector map posters, and MapLibre/OSM specs.",
   "scripts": {
     "test": "node --test test/*.test.js",
     "check": "node --check api/index.js && node --check test/api.test.js"
