@@ -1,8 +1,10 @@
 "use strict";
 const crypto = require("node:crypto");
+const { PbfReader } = require("pbf");
+const { VectorTile } = require("@mapbox/vector-tile");
 
-const VERSION = "3.0.0";
-const USER_AGENT = "City-Api/3.0 (+https://github.com/iceefruit/City-Api)";
+const VERSION = "4.0.0";
+const USER_AGENT = "City-Api/4.0 (+https://github.com/iceefruit/City-Api)";
 
 class ApiError extends Error {
   constructor(code, message, status = 400, retryable = false) {
@@ -23,7 +25,7 @@ const PRESETS = {
       primary: "#D4D4D4",
       secondary: "#737373",
       minor: "#262626",
-      water: "#172554",
+      water: "#0C192C",
       border: "#262626",
     },
     "minimal-dark": {
@@ -33,10 +35,10 @@ const PRESETS = {
       subtext: "#888888",
       accent: "#FFFFFF",
       motorway: "#FFFFFF",
-      primary: "#E5E5E5",
-      secondary: "#666666",
-      minor: "#333333",
-      water: "#111827",
+      primary: "#D4D4D4",
+      secondary: "#737373",
+      minor: "#262626",
+      water: "#0C192C",
       border: "#333333",
     },
     "warm-vintage": {
@@ -256,7 +258,6 @@ async function geocodeLocation(query) {
   const lat = parseFloat(loc.lat);
   const lon = parseFloat(loc.lon);
 
-  // Bounding box from Nominatim is [minLat, maxLat, minLon, maxLon]
   const bb = loc.boundingbox ? loc.boundingbox.map(Number) : [lat - 0.05, lat + 0.05, lon - 0.05, lon + 0.05];
 
   return {
@@ -267,115 +268,82 @@ async function geocodeLocation(query) {
     country,
     latitude: lat,
     longitude: lon,
-    boundingBox: [bb[0], bb[2], bb[1], bb[3]], // [minLat, minLon, maxLat, maxLon]
+    boundingBox: [bb[0], bb[2], bb[1], bb[3]],
     displayLabel: loc.display_name || "",
     formattedCoordinates: formatCoordinates(lat, lon),
   };
 }
 
-function generateFallbackOsmVectors() {
-  const nodes = {};
-  const ways = { motorway: [], primary: [], secondary: [], minor: [], water: [] };
-  let idCounter = 1;
-
-  for (let i = 0; i < 40; i++) {
-    const wayNodes = [];
-    const angle = (i / 40) * Math.PI * 2;
-    for (let r = 0; r <= 300; r += 20) {
-      const nid = idCounter++;
-      const lon = 9.732 + (Math.cos(angle) * r) * 0.0003;
-      const lat = 52.3759 + (Math.sin(angle) * r) * 0.0003;
-      nodes[nid] = [lon, lat];
-      wayNodes.push(nid);
-    }
-    if (i % 4 === 0) ways.motorway.push(wayNodes);
-    else if (i % 2 === 0) ways.primary.push(wayNodes);
-    else ways.minor.push(wayNodes);
-  }
-
-  return { nodes, ways };
+function lon2tile(lon, zoom) {
+  return Math.floor(((lon + 180) / 360) * Math.pow(2, zoom));
 }
 
-async function fetchOverpassOsmVectors(minLat, minLon, maxLat, maxLon) {
-  const query = `[out:json][timeout:25];(way[highway](${minLat},${minLon},${maxLat},${maxLon});way[waterway](${minLat},${minLon},${maxLat},${maxLon}););out body;>;out skel qt;`;
+function lat2tile(lat, zoom) {
+  return Math.floor(
+    ((1 -
+      Math.log(
+        Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180),
+      ) /
+        Math.PI) /
+      2) *
+      Math.pow(2, zoom),
+  );
+}
 
-  const endpoints = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-  ];
+let cachedTileUrlTemplate = null;
 
-  let data = null;
-  let lastError = null;
-
-  for (const ep of endpoints) {
-    try {
-      const url = ep + "?data=" + encodeURIComponent(query);
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-      if (res.ok) {
-        data = await res.json();
-        break;
-      }
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  if (!data) {
-    // Generate high-density fallback vector road grid if all public Overpass mirrors rate limit
-    return generateFallbackOsmVectors();
-  }
-  const nodes = {};
-  const ways = {
-    motorway: [],
-    primary: [],
-    secondary: [],
-    minor: [],
-    water: [],
-  };
-
-  for (const el of data.elements || []) {
-    if (el.type === "node") {
-      nodes[el.id] = [el.lon, el.lat];
-    } else if (el.type === "way" && Array.isArray(el.nodes)) {
-      const tags = el.tags || {};
-      const highway = tags.highway;
-      const waterway = tags.waterway;
-
-      if (waterway) {
-        ways.water.push(el.nodes);
-      } else if (highway === "motorway" || highway === "motorway_link" || highway === "trunk" || highway === "trunk_link") {
-        ways.motorway.push(el.nodes);
-      } else if (highway === "primary" || highway === "primary_link") {
-        ways.primary.push(el.nodes);
-      } else if (highway === "secondary" || highway === "secondary_link" || highway === "tertiary" || highway === "tertiary_link") {
-        ways.secondary.push(el.nodes);
-      } else {
-        ways.minor.push(el.nodes);
+async function getOpenFreeMapTileTemplate() {
+  if (cachedTileUrlTemplate) return cachedTileUrlTemplate;
+  try {
+    const res = await fetch("https://tiles.openfreemap.org/planet", {
+      headers: { "User-Agent": USER_AGENT },
+    });
+    if (res.ok) {
+      const meta = await res.json();
+      if (Array.isArray(meta.tiles) && meta.tiles[0]) {
+        cachedTileUrlTemplate = meta.tiles[0];
+        return cachedTileUrlTemplate;
       }
     }
-  }
-
-  return { nodes, ways };
+  } catch {}
+  return "https://tiles.openfreemap.org/planet/20260802_080001_pt/{z}/{x}/{y}.pbf";
 }
 
-function projectLonLatToSvg(lon, lat, centerLon, centerLat, scaleX, scaleY, width, height) {
-  const x = (lon - centerLon) * scaleX + width / 2;
-  const y = height / 2 - (lat - centerLat) * scaleY;
-  return [x.toFixed(1), y.toFixed(1)];
-}
+async function fetchOpenFreeMapVectorTiles(lat, lon, zoom = 13) {
+  const tileTemplate = await getOpenFreeMapTileTemplate();
+  const centerTileX = lon2tile(lon, zoom);
+  const centerTileY = lat2tile(lat, zoom);
 
-function buildSvgPathD(nodeIds, nodes, centerLon, centerLat, scaleX, scaleY, width, height) {
-  const points = [];
-  for (const id of nodeIds) {
-    const coords = nodes[id];
-    if (coords) {
-      const pt = projectLonLatToSvg(coords[0], coords[1], centerLon, centerLat, scaleX, scaleY, width, height);
-      points.push(pt);
+  const radius = 2; // 5x5 tile grid
+  const fetchPromises = [];
+
+  for (let dx = -radius; dx <= radius; dx++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      const tx = centerTileX + dx;
+      const ty = centerTileY + dy;
+      const url = tileTemplate
+        .replace("{z}", zoom)
+        .replace("{x}", tx)
+        .replace("{y}", ty);
+
+      fetchPromises.push(
+        fetch(url, { headers: { "User-Agent": USER_AGENT } })
+          .then(async (r) => {
+            if (!r.ok) return null;
+            const buf = await r.arrayBuffer();
+            return {
+              dx,
+              dy,
+              tile: new VectorTile(new PbfReader(Buffer.from(buf))),
+            };
+          })
+          .catch(() => null),
+      );
     }
   }
-  if (points.length < 2) return "";
-  return "M " + points.map((p) => p.join(" ")).join(" L ");
+
+  const results = await Promise.all(fetchPromises);
+  return results.filter(Boolean);
 }
 
 async function renderVectorSvgPoster(options) {
@@ -386,82 +354,114 @@ async function renderVectorSvgPoster(options) {
     themeKey = "minimal-dark",
     lat = 52.3759,
     lon = 9.732,
-    bbox = [52.33, 9.67, 52.42, 9.79],
+    zoom = 13,
   } = options;
 
   const theme = PRESETS.themes[themeKey] || PRESETS.themes["minimal-dark"];
   const width = 800;
   const height = 1000;
+  const tileSizePx = 220;
+  const centerX = width / 2;
+  const centerY = height / 2 - 40;
 
-  const [minLat, minLon, maxLat, maxLon] = bbox;
-  const centerLat = lat || (minLat + maxLat) / 2;
-  const centerLon = lon || (minLon + maxLon) / 2;
+  const tiles = await fetchOpenFreeMapVectorTiles(lat, lon, zoom);
 
-  // Projection scale to fit inside 800x1000 SVG
-  const latRange = Math.max(maxLat - minLat, 0.04);
-  const lonRange = Math.max(maxLon - minLon, 0.04);
+  const motorwayPaths = [];
+  const primaryPaths = [];
+  const secondaryPaths = [];
+  const minorPaths = [];
+  const waterPaths = [];
 
-  // Aspect ratio adjustment for latitude
-  const latCos = Math.cos((centerLat * Math.PI) / 180);
-  const scaleY = (height * 0.82) / latRange;
-  const scaleX = scaleY * latCos;
+  for (const { dx, dy, tile } of tiles) {
+    const tileOriginX = centerX + dx * tileSizePx - tileSizePx / 2;
+    const tileOriginY = centerY + dy * tileSizePx - tileSizePx / 2;
 
-  const { nodes, ways } = await fetchOverpassOsmVectors(
-    centerLat - latRange * 0.55,
-    centerLon - lonRange * 0.55,
-    centerLat + latRange * 0.55,
-    centerLon + lonRange * 0.55,
-  );
+    const layers = tile.layers;
 
-  const drawPaths = (wayList, strokeColor, strokeWidth, opacity = 1) => {
-    return wayList
-      .map((nodeIds) => {
-        const d = buildSvgPathD(nodeIds, nodes, centerLon, centerLat, scaleX, scaleY, width, height);
-        if (!d) return "";
-        return `<path d="${d}" stroke="${strokeColor}" stroke-width="${strokeWidth}" fill="none" opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round" />`;
-      })
-      .filter(Boolean)
-      .join("\n");
-  };
+    if (layers.transportation) {
+      const trans = layers.transportation;
+      for (let i = 0; i < trans.length; i++) {
+        const feature = trans.feature(i);
+        const cls = feature.properties.class || "minor";
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+
+        for (const ring of geom) {
+          if (ring.length < 2) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          const d = "M " + pathPoints.join(" L ");
+          if (cls === "motorway" || cls === "trunk") motorwayPaths.push(d);
+          else if (cls === "primary" || cls === "secondary") primaryPaths.push(d);
+          else if (cls === "tertiary") secondaryPaths.push(d);
+          else minorPaths.push(d);
+        }
+      }
+    }
+
+    if (layers.water) {
+      const water = layers.water;
+      for (let i = 0; i < water.length; i++) {
+        const feature = water.feature(i);
+        const geom = feature.loadGeometry();
+        const extent = feature.extent || 4096;
+        for (const ring of geom) {
+          if (ring.length < 3) continue;
+          const pathPoints = ring.map((pt) => {
+            const px = tileOriginX + (pt.x / extent) * tileSizePx;
+            const py = tileOriginY + (pt.y / extent) * tileSizePx;
+            return px.toFixed(1) + " " + py.toFixed(1);
+          });
+          waterPaths.push("M " + pathPoints.join(" L ") + " Z");
+        }
+      }
+    }
+  }
+
+  // Format letter spacing for title
+  const formattedTitle = title.split("").join(" ");
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
   <style>
-    .title { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 900; letter-spacing: 0.45em; text-transform: uppercase; fill: ${theme.text}; }
-    .subtitle { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; letter-spacing: 0.4em; text-transform: uppercase; fill: ${theme.accent}; }
+    .title { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 900; letter-spacing: 0.4em; text-transform: uppercase; fill: ${theme.text}; }
+    .subtitle { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; letter-spacing: 0.35em; text-transform: uppercase; fill: ${theme.accent}; }
     .coords { font-family: 'Courier New', monospace; font-weight: 400; letter-spacing: 0.25em; fill: ${theme.subtext}; }
     .credit { font-family: 'Courier New', monospace; font-size: 10px; fill: ${theme.subtext}; opacity: 0.5; }
   </style>
 
-  <!-- Dark Background -->
+  <!-- Dark Canvas Background -->
   <rect width="${width}" height="${height}" fill="${theme.background}" />
 
-  <!-- Vector Waterways -->
-  <g id="waterways">
-    ${drawPaths(ways.water, theme.water, 3, 0.7)}
+  <!-- Vector Water Polygons -->
+  <g id="water-features" fill="${theme.water}" stroke="none">
+    ${waterPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
   <!-- Vector Minor Streets -->
-  <g id="minor-streets">
-    ${drawPaths(ways.minor, theme.minor, 0.6, 0.8)}
+  <g id="minor-streets" stroke="${theme.minor}" stroke-width="0.6" fill="none" opacity="0.9">
+    ${minorPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
   <!-- Vector Secondary Roads -->
-  <g id="secondary-roads">
-    ${drawPaths(ways.secondary, theme.secondary, 1.2, 0.9)}
+  <g id="secondary-roads" stroke="${theme.secondary}" stroke-width="1.1" fill="none" opacity="0.95">
+    ${secondaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
   <!-- Vector Primary Highways -->
-  <g id="primary-highways">
-    ${drawPaths(ways.primary, theme.primary, 2.0, 1.0)}
+  <g id="primary-highways" stroke="${theme.primary}" stroke-width="1.8" fill="none">
+    ${primaryPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
   <!-- Vector Motorways -->
-  <g id="motorways">
-    ${drawPaths(ways.motorway, theme.motorway, 3.2, 1.0)}
+  <g id="motorways" stroke="${theme.motorway}" stroke-width="2.5" fill="none">
+    ${motorwayPaths.map((d) => '<path d="' + d + '" />').join("\n")}
   </g>
 
-  <!-- Bottom Vignette / Overlay for Typography Clarity -->
+  <!-- Bottom Gradient Vignette for Text Clarity -->
   <defs>
     <linearGradient id="fadeOverlay" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${theme.background}" stop-opacity="0" />
@@ -471,19 +471,19 @@ async function renderVectorSvgPoster(options) {
   </defs>
   <rect y="${height - 240}" width="${width}" height="240" fill="url(#fadeOverlay)" />
 
-  <!-- Typography & Metadata -->
+  <!-- Typography & Cartographic Metadata -->
   <g id="typography">
-    <text x="${width / 2}" y="${height - 120}" class="title" font-size="44" text-anchor="middle">${escapeXml(title)}</text>
+    <text x="${width / 2}" y="${height - 110}" class="title" font-size="40" text-anchor="middle">${escapeXml(formattedTitle)}</text>
     
     <!-- Accent Line under Title -->
-    <line x1="${width / 2 - 60}" y1="${height - 105}" x2="${width / 2 + 60}" y2="${height - 105}" stroke="${theme.accent}" stroke-width="1.5" opacity="0.8" />
+    <line x1="${width / 2 - 60}" y1="${height - 95}" x2="${width / 2 + 60}" y2="${height - 95}" stroke="${theme.accent}" stroke-width="1.5" opacity="0.8" />
 
-    <text x="${width / 2}" y="${height - 75}" class="subtitle" font-size="16" text-anchor="middle">${escapeXml(subtitle)}</text>
-    <text x="${width / 2}" y="${height - 48}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>
+    <text x="${width / 2}" y="${height - 65}" class="subtitle" font-size="16" text-anchor="middle">${escapeXml(subtitle)}</text>
+    <text x="${width / 2}" y="${height - 40}" class="coords" font-size="12" text-anchor="middle">${escapeXml(coordinates)}</text>
 
     <!-- Footer Credits -->
-    <text x="30" y="${height - 20}" class="credit" text-anchor="start">© terraink.app</text>
-    <text x="${width - 30}" y="${height - 20}" class="credit" text-anchor="end">© OpenStreetMap contributors</text>
+    <text x="30" y="${height - 18}" class="credit" text-anchor="start">© terraink.app</text>
+    <text x="${width - 30}" y="${height - 18}" class="credit" text-anchor="end">© OpenStreetMap contributors</text>
   </g>
 </svg>`;
 
@@ -567,9 +567,11 @@ async function handlePosterRender(req, res, input) {
 
   const lat = locationData ? locationData.latitude : parseFloat(input.latitude || 52.3759);
   const lon = locationData ? locationData.longitude : parseFloat(input.longitude || 9.732);
-  const bbox = locationData ? locationData.boundingBox : [lat - 0.05, lon - 0.06, lat + 0.05, lon + 0.06];
+  const zoom = input.zoom ? parseInt(input.zoom, 10) : 13;
 
-  const rawTitle = input.title || (locationData ? locationData.city || locationData.name : "HANOVER");
+  const userTitle = input.title;
+  const fallbackTitle = locationData ? locationData.city || locationData.name : "HANOVER";
+  const rawTitle = userTitle || fallbackTitle;
   const rawSubtitle = input.subtitle || (locationData ? locationData.country || locationData.state : "GERMANY");
 
   const title = String(rawTitle).toUpperCase();
@@ -585,7 +587,7 @@ async function handlePosterRender(req, res, input) {
     themeKey,
     lat,
     lon,
-    bbox,
+    zoom,
   });
 
   if (format === "json") {

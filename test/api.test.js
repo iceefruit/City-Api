@@ -36,7 +36,7 @@ test("renderVectorSvgPoster generates true vector SVG poster", async () => {
 
   assert.ok(svg.includes("<?xml"));
   assert.ok(svg.includes('<svg width="800" height="1000"'));
-  assert.ok(svg.includes("HANOVER"));
+  assert.ok(svg.includes("H A N O V E R"));
   assert.ok(svg.includes("GERMANY"));
   assert.ok(svg.includes("52.3759° N / 9.7320° E"));
   assert.ok(svg.includes("© terraink.app"));
@@ -108,6 +108,6 @@ test("handler returns SVG for poster render GET request", async () => {
 
   assert.equal(statusCode, 200);
   assert.equal(headers["Content-Type"], "image/svg+xml; charset=utf-8");
-  assert.ok(body.includes("HANOVER"));
+  assert.ok(body.includes("H A N O V E R"));
   assert.ok(body.includes("GERMANY"));
 });
