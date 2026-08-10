@@ -1,6 +1,6 @@
 "use strict";
 const crypto = require("node:crypto");
-const { PbfReader } = require("pbf");
+const Pbf = require("pbf").default || require("pbf");
 const { VectorTile } = require("@mapbox/vector-tile");
 
 const VERSION = "5.0.0";
@@ -333,7 +333,7 @@ async function fetchOpenFreeMapVectorTiles(lat, lon, zoom = 13) {
             return {
               dx,
               dy,
-              tile: new VectorTile(new PbfReader(Buffer.from(buf))),
+              tile: new VectorTile(new Pbf(Buffer.from(buf))),
             };
           })
           .catch(() => null),
