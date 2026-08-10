@@ -29,8 +29,8 @@ test("escapeXml sanitizes special characters", () => {
   );
 });
 
-test("renderSvgPoster handles multiple themes and layouts", () => {
-  const svgCircle = _test.renderSvgPoster({
+test("renderSvgPoster handles multiple themes and layouts", async () => {
+  const svgCircle = await _test.renderSvgPoster({
     title: "TOKYO",
     subtitle: "JAPAN",
     themeKey: "tokyo-night",
@@ -39,7 +39,7 @@ test("renderSvgPoster handles multiple themes and layouts", () => {
   assert.ok(svgCircle.includes("TOKYO"));
   assert.ok(svgCircle.includes("#13111C")); // Tokyo night background
 
-  const svgOctagon = _test.renderSvgPoster({
+  const svgOctagon = await _test.renderSvgPoster({
     title: "KYOTO",
     subtitle: "JAPAN",
     themeKey: "japanese-ink",
@@ -47,7 +47,7 @@ test("renderSvgPoster handles multiple themes and layouts", () => {
   });
   assert.ok(svgOctagon.includes("polygon points="));
 
-  const svgBadge = _test.renderSvgPoster({
+  const svgBadge = await _test.renderSvgPoster({
     title: "OSLO",
     subtitle: "NORWAY",
     themeKey: "nordic-frost",
